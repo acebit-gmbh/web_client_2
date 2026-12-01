@@ -38,6 +38,8 @@
     "invalidCredentials": "Invalid username or password",
     "tfaEmailSendFailed": "The server cannot send the verification email right now. Please contact your administrator.",
     "tfaEmailMissing": "Your account has no email address for two-factor authentication. Please contact your administrator.",
+    "alreadySignedIn": "This account is already signed in elsewhere, and the server does not allow a second sign-in. Sign out there first, or contact your administrator.",
+    "signInMethodOff": "This sign-in method is turned off on the server. Use another sign-in method, or contact your administrator.",
     "passkeyCancel": "Passkey authentication was cancelled",
     "passkeyError": "Passkey authentication failed",
     "options": "Options"

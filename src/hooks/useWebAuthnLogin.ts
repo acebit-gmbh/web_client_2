@@ -5,6 +5,7 @@ import { getProfile } from '@/api/auth'
 import { useAuthStore } from '@/stores/authStore'
 import { base64ToArrayBuffer, arrayBufferToBase64 } from '@/lib/base64'
 import { ApiError } from '@/api/client'
+import { describeLoginError } from '@/lib/apiErrors'
 
 interface UseWebAuthnLoginResult {
   execute: (username: string) => Promise<void>
@@ -85,7 +86,9 @@ export function useWebAuthnLogin(
         // hints or server payload echoes that we don't want in browser logs.
         console.error('WebAuthn error:', err instanceof Error ? err.message : String(err))
         if (err instanceof ApiError) {
-          onError(err.message)
+          // The sign-in sub-codes (4015, 4017) in the browser's language, the
+          // server's message for every other refusal.
+          onError(describeLoginError(err, t))
         } else if (err instanceof DOMException && err.name === 'NotAllowedError') {
           onError(t('login.passkeyCancel'))
         } else if (err instanceof DOMException) {

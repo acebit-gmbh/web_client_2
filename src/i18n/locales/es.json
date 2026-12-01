@@ -38,6 +38,8 @@
     "invalidCredentials": "Nombre de usuario o contraseña no válidos",
     "tfaEmailSendFailed": "El servidor no puede enviar el correo electrónico de verificación en este momento. Póngase en contacto con su administrador.",
     "tfaEmailMissing": "Su cuenta no tiene una dirección de correo electrónico para la autenticación de dos factores. Póngase en contacto con su administrador.",
+    "alreadySignedIn": "Esta cuenta ya tiene una sesión iniciada en otro lugar y el servidor no permite un segundo inicio de sesión. Cierre primero esa sesión o póngase en contacto con su administrador.",
+    "signInMethodOff": "Este método de inicio de sesión está desactivado en el servidor. Use otro método de inicio de sesión o póngase en contacto con su administrador.",
     "passkeyCancel": "La autenticación con passkey se ha cancelado",
     "passkeyError": "Error de autenticación con passkey",
     "options": "Opciones"

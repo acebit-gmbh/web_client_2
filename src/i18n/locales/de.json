@@ -38,6 +38,8 @@
     "invalidCredentials": "Ung\u00fcltiger Benutzername oder Passwort",
     "tfaEmailSendFailed": "Der Server kann die Bestätigungs-E-Mail derzeit nicht senden. Bitte wenden Sie sich an Ihren Administrator.",
     "tfaEmailMissing": "Für Ihr Konto ist keine E-Mail-Adresse für die Zwei-Faktor-Authentifizierung hinterlegt. Bitte wenden Sie sich an Ihren Administrator.",
+    "alreadySignedIn": "Dieses Konto ist bereits an anderer Stelle angemeldet, und der Server erlaubt keine zweite Anmeldung. Melden Sie sich dort zuerst ab, oder wenden Sie sich an Ihren Administrator.",
+    "signInMethodOff": "Diese Anmeldemethode ist auf dem Server ausgeschaltet. Verwenden Sie eine andere Anmeldemethode, oder wenden Sie sich an Ihren Administrator.",
     "passkeyCancel": "Passkey-Authentifizierung wurde abgebrochen",
     "passkeyError": "Passkey-Authentifizierung fehlgeschlagen",
     "options": "Optionen"

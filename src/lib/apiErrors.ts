@@ -9,9 +9,9 @@ import type { TotpField } from '@/lib/totp'
  * user's language and matches the server's vocabulary); otherwise we fall
  * back to a generic localized hint based on the HTTP status.
  *
- * Exception: `describeLoginError` maps the login sub-codes 4012/4013 to
- * localized text. The server's message is in the server's configured
- * language, not the browser's, and those two conditions need a stable
+ * Exception: `describeLoginError` maps the sign-in sub-codes 4012, 4013,
+ * 4015 and 4017 to localized text. The server's message is in the server's
+ * configured language, not the browser's, and those conditions need a stable
  * "contact your administrator" wording (the Android client does the same).
  *
  * Network-layer failures (`fetch()` throwing TypeError) become a single
@@ -47,16 +47,32 @@ export function describeApiError(err: unknown, t: TFunction): string {
 /** PD Server 20+: HTTP 401 sub-codes from POST /auth/login. */
 export const ERRCODE_2FA_EMAIL_SEND_FAILED = 4012
 export const ERRCODE_2FA_EMAIL_MISSING = 4013
+/**
+ * PD Server 20+: HTTP 401 from POST /auth/login and POST
+ * /auth/webauthn/complete - the account is signed in elsewhere and the
+ * server does not allow a second session.
+ */
+export const ERRCODE_ALREADY_SIGNED_IN = 4015
+/**
+ * PD Server 20+: the sign-in method is switched off on the server for every
+ * account - HTTP 401 from POST /auth/login, HTTP 400 from POST
+ * /auth/webauthn/begin.
+ */
+export const ERRCODE_SIGN_IN_METHOD_OFF = 4017
 
 /**
- * Login-form message. Status is checked before code; a plain 401 is never
- * turned into "invalid credentials", and an unknown sub-code keeps the
- * server's neutral message.
+ * Sign-in message, for the login form and the passkey sign-in. Status is
+ * checked before code; a plain 401 is never turned into "invalid
+ * credentials", and an unknown sub-code keeps the server's neutral message.
  */
 export function describeLoginError(err: ApiError, t: TFunction): string {
   if (err.status === 401) {
     if (err.code === ERRCODE_2FA_EMAIL_SEND_FAILED) return t('login.tfaEmailSendFailed')
     if (err.code === ERRCODE_2FA_EMAIL_MISSING) return t('login.tfaEmailMissing')
+    if (err.code === ERRCODE_ALREADY_SIGNED_IN) return t('login.alreadySignedIn')
+  }
+  if ((err.status === 401 || err.status === 400) && err.code === ERRCODE_SIGN_IN_METHOD_OFF) {
+    return t('login.signInMethodOff')
   }
   return err.message || t('login.unexpectedError')
 }

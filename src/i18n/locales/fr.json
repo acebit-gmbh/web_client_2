@@ -38,6 +38,8 @@
     "invalidCredentials": "Nom d'utilisateur ou mot de passe invalide",
     "tfaEmailSendFailed": "Le serveur ne peut pas envoyer l'e-mail de vérification pour le moment. Veuillez contacter votre administrateur.",
     "tfaEmailMissing": "Aucune adresse e-mail n'est définie pour l'authentification à deux facteurs de votre compte. Veuillez contacter votre administrateur.",
+    "alreadySignedIn": "Ce compte est déjà connecté ailleurs, et le serveur n'autorise pas une deuxième connexion. Déconnectez-vous d'abord de l'autre session ou contactez votre administrateur.",
+    "signInMethodOff": "Cette méthode de connexion est désactivée sur le serveur. Utilisez une autre méthode de connexion ou contactez votre administrateur.",
     "passkeyCancel": "L'authentification par passkey a été annulée",
     "passkeyError": "Échec de l'authentification par passkey",
     "options": "Options"

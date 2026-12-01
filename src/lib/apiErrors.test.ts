@@ -26,6 +26,12 @@ describe('describeLoginError', () => {
   it.each([
     [401, 4012, 'm', 'login.tfaEmailSendFailed'],
     [401, 4013, 'm', 'login.tfaEmailMissing'],
+    [401, 4015, 'm', 'login.alreadySignedIn'],
+    [401, 4017, 'm', 'login.signInMethodOff'],
+    [400, 4017, 'm', 'login.signInMethodOff'],
+    [403, 4015, 'm', 'm'],
+    [400, 4015, 'm', 'm'],
+    [403, 4017, 'm', 'm'],
     [401, 401, 'm', 'm'],
     [403, 4012, 'm', 'm'],
     [401, 4099, 'm', 'm'],

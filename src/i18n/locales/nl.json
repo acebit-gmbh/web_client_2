@@ -38,6 +38,8 @@
     "invalidCredentials": "Ongeldige gebruikersnaam of ongeldig wachtwoord",
     "tfaEmailSendFailed": "De server kan de verificatie-e-mail momenteel niet verzenden. Neem contact op met uw beheerder.",
     "tfaEmailMissing": "Voor uw account is geen e-mailadres ingesteld voor tweefactorauthenticatie. Neem contact op met uw beheerder.",
+    "alreadySignedIn": "Dit account is al ergens anders aangemeld en de server staat geen tweede aanmelding toe. Meld u daar eerst af of neem contact op met uw beheerder.",
+    "signInMethodOff": "Deze aanmeldmethode is op de server uitgeschakeld. Gebruik een andere aanmeldmethode of neem contact op met uw beheerder.",
     "passkeyCancel": "Passkey-verificatie is geannuleerd",
     "passkeyError": "Passkey-verificatie is mislukt",
     "options": "Opties"
