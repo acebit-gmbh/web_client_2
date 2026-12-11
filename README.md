@@ -13,16 +13,18 @@ The web client provides browser-based access to Password Depot vaults with suppo
 - **14 entry types** -- password, credit card, license, identity, information, banking, document, encrypted file, certificate, RDP, PuTTY, TeamViewer, custom, passkey (custom entries render with the password layout)
 - **Certificates and encrypted-file references** -- view certificate details, manage public and private attachments separately, and edit encrypted-file passwords and references (Server 20.0.0+). Referenced local files remain on their original computer and cannot be transferred or encrypted by the web client.
 - **Document management** -- upload and download file attachments (up to 64 MB)
-- **Search** -- full-text search across entries
-- **6 authentication methods** -- Standard, SSPI, Windows SSO (Negotiate), Passkey (WebAuthn), OIDC, Azure AD
+- **Search** -- full-text search across entries; each result names the folder it lies in (Server 20.0.0+)
+- **6 authentication methods** -- Standard, SSPI, Windows SSO (Negotiate), Passkey (WebAuthn), OIDC, Azure AD (deprecated)
 - **Two-factor authentication** -- TOTP setup and verification
-- **Second password protection** -- per-entry/folder unlock with session caching
+- **Second password protection** -- an entry under a second password (on servers before 20.0.0 also a folder) asks for it once and keeps it in memory for the session. On Server 20.0.0+ such an entry opens, with its file and one-time code, but cannot be changed; where the server does not open it, the client says so in plain words
 - **Database icons** -- shows the custom icons stored in a database on its entries and folders, falling back to the standard icon; the entry form has an icon picker (the 135 standard icons, the icons of the database, or a new image that is scaled to 64 × 64 pixels in the browser and uploaded) (Server 20.0.0+)
 - **Recycle bin** -- deleting an entry or folder moves it to the database's recycle bin, and the sidebar opens a view of it: restore an item, delete one for good, or empty the bin. Shows the caller's own deletions, and other people's where the server says they may manage them (Server 20.0.0+)
 - **Categories** -- the entry form offers the database's own category list as suggestions for a free-text field, the way the Windows client's editable combo box does (Server 20.0.0+)
+- **Custom fields** -- every entry type shows its own custom fields below its values, secret ones masked until revealed (Server 20.0.0+)
 - **One-time codes** -- shows an entry's current TOTP code on request, with countdown and 20-second clipboard auto-clear; the entry form sets, replaces or removes the secret (typed, or pasted as an `otpauth://` link) for password, credit card, license, banking and custom entries (Server 20.0.0+)
 - **Conditional access** -- shows the warning set on an entry in the Windows client before the entry is opened, before its second password is asked for, and before its URL is opened from the list: an informational warning as a notice, the others as a prompt that goes on only on *Continue*, with a checkbox to tick first where the entry asks for one (Server 20.0.0+)
-- **Session management** -- 10-minute inactivity timeout with warning, auto-logout
+- **Session management** -- the server's 10-minute inactivity timeout, with a warning two minutes before and auto-logout; an auto-lock that signs out after 1 to 10 minutes without any mouse, keyboard or touch activity (default 5, set in Options)
+- **Clipboard auto-clear** -- a copied value is cleared from the clipboard after 10 to 120 seconds if the clipboard still holds it (default 30, set in Options)
 - **Responsive design** -- desktop, tablet, and mobile layouts
 - **Internationalization** -- English, German, French, Spanish, and Dutch
 - **Theming** -- light, dark, and system-preference modes
@@ -43,9 +45,9 @@ The web client provides browser-based access to Password Depot vaults with suppo
 
 ## Prerequisites
 
-- **Node.js** 20 or later
-- **npm** 10 or later (ships with Node.js 20+)
-- **Password Depot Enterprise Server** 19.x running with REST API v2.0 enabled (20.0.0 or later for one-time codes and database icons)
+- **Node.js** 20.19 or later, 22.13 or later, or 24 and later
+- **npm** 10 or later (ships with these Node.js versions)
+- **Password Depot Enterprise Server** 19.x running with REST API v2.0 enabled (20.0.0 or later for the features marked *Server 20.0.0+*)
 
 ## Getting Started
 
@@ -109,7 +111,7 @@ The web client supports three deployment modes, controlled by `public/config.jso
 
 ### Bundled (planned)
 
-> **Not yet available.** Bundled mode requires the PD Server to serve static web-root files (the SPA `index.html` and assets), which the current server build does not implement — its HTTP listener only serves the `/v2.0`, `/v1.0`, `/file`, `/temp`, and `/shared` routes. Until that lands, deploy the web client in **Custom Server** or **Cloud Hosted** mode (below). The initial public rollout is cloud-hosted.
+> **Not yet available.** Bundled mode requires the PD Server to serve static web-root files (the SPA `index.html` and assets), which the current server build does not implement — its HTTP listener serves only the REST API and a few fixed routes such as `/file`, `/temp`, `/shared` and `/link`. Until that lands, deploy the web client in **Custom Server** or **Cloud Hosted** mode (below). The initial public rollout is cloud-hosted.
 
 When supported, the compiled SPA is shipped as static files served by the PD Server itself. Same-origin deployment eliminates CORS issues and enables Windows SSO (Negotiate) out of the box.
 
@@ -265,7 +267,7 @@ OpenID Connect authentication via configured identity providers (Ping Identity, 
 
    > The provider must include `id_token` in its allowed response types (the web client requests `id_token`, since the PD Server validates an id_token/access token rather than exchanging an authorization code). A provider configured for `code`-only response types will fail after the IdP round-trip.
 
-### Azure AD / Entra ID (Deprecated)
+### Azure AD (Deprecated)
 
 Legacy Microsoft authentication using a fixed application client ID (`4d0af5fb-060c-40d5-bbf5-8b59f50d47ed`). This method is maintained for backward compatibility -- new deployments should use OIDC with an Entra ID provider instead.
 
@@ -280,6 +282,13 @@ The web client's URL must be registered as a redirect URI in the Azure AD app re
 - **HTTP 401 with error.code 4012 / 4013** (Server 20+) -- the server cannot send the verification e-mail / the account has no e-mail address. Shown as a localized "contact your administrator" message, never as a wrong password; any other 401 shows the server's message.
 
 The full original login request (including OIDC/Azure tokens) is preserved and resent with the `tfacode` field appended.
+
+### Sign-in Refusals
+
+- **HTTP 401 with error.code 4015** (Server 20.0.0+) -- the account is already signed in elsewhere, and the server does not allow a second sign-in.
+- **HTTP 401 or 400 with error.code 4017** (Server 20.0.0+) -- the sign-in method is turned off on the server.
+
+Both are shown as plain messages in the user's language, on the login form and in the passkey sign-in. Other refusals show the server's message where it sends one.
 
 ## Security Model
 
@@ -300,25 +309,27 @@ src/
   api/              API client layer (fetch wrapper, endpoint functions, types)
   components/
     auth/           Login form, auth method fields, TFA, OIDC provider select, password change before the vault
-    common/         Shared components (confirm dialog, copy button, password generator)
+    common/         Shared components (confirm dialog, copy button, password generator, second-password prompt)
     database/       Database selector
-    entries/        Entry list, detail views (12 types), entry form
+    entries/        Entry list, a detail view per entry type, custom fields, one-time code, entry form
     folders/        Folder form, folder picker
     icons/          Database icon image (first link of the icon fallback chain), icon picker and upload
     layout/         AppBar, breadcrumbs, status bar, vault shell
+    options/        Options dialog (language, connection, clipboard auto-clear, auto-lock, theme)
     profile/        User profile panel, change password
     recyclebin/     Recycle bin view: what the bin holds, restore and delete for good
     search/         Search results
     session/        Session expiry warning
     tree/           Folder tree, tree node
     ui/             Base UI / shadcn components (button, dialog, select, etc.)
-  hooks/            React Query hooks, WebAuthn, session watchdog, sorting
+  hooks/            React Query hooks, WebAuthn, session watchdog, auto-lock, cross-tab logout, sorting
   i18n/             i18next config + locale JSON files (en, de, fr, es, nl)
-  lib/              Utilities (config, clipboard, dates, OIDC, base64, debounce)
+  lib/              Utilities (config, error messages, clipboard, dates, OIDC, base64, icons, conditional access)
   pages/            Route-level components (LoginPage, VaultPage, NotFoundPage)
-  stores/           Zustand stores (auth, navigation, connection, options, second password)
+  stores/           Zustand stores (auth, navigation, connection, options, second password, toasts, one-time code support)
 public/
   config.json       Deployment configuration
+  icons/            Standard entry icons
   logo.svg          Application logo
 ```
 
@@ -339,6 +350,11 @@ Full API documentation: **https://github.com/acebit-gmbh/pd_rest_api** (also pub
 | POST | `/auth/webauthn/complete` | Complete passkey assertion |
 | GET | `/me` | Current user profile |
 | POST | `/me/password` | Change password |
+| GET | `/me/passkeys` | The user's passkeys |
+| POST | `/me/passkeys/begin` | Begin passkey registration |
+| POST | `/me/passkeys/complete` | Complete passkey registration |
+| PATCH | `/me/passkeys/{id}` | Rename a passkey |
+| DELETE | `/me/passkeys/{id}` | Remove a passkey |
 | GET | `/databases` | List accessible databases |
 | GET | `/databases/{db}/children` | Root-level folders and entries |
 | GET | `/databases/{db}/folders/{id}/children` | Folder contents |

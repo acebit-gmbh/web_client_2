@@ -9,8 +9,8 @@ For security issues, **do not** open a public issue — follow the
 
 ## Prerequisites
 
-- **Node.js** 20 or later
-- **npm** 10 or later (ships with Node.js 20+)
+- **Node.js** 20.19 or later, 22.13 or later, or 24 and later
+- **npm** 10 or later (ships with these Node.js versions)
 - A **Password Depot Enterprise Server** 19.x with REST API v2.0 enabled, to run
   the client against. The API contract is documented at
   https://github.com/acebit-gmbh/pd_rest_api.
