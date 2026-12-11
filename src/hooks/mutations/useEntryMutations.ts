@@ -5,7 +5,7 @@ import type { CreateEntryRequest, UpdateEntryRequest, MoveRequest } from '@/api/
 import { useNavigationStore } from '@/stores/navigationStore'
 import { useSecondPasswordStore } from '@/stores/secondPasswordStore'
 import { useToast } from '@/hooks/useToast'
-import { describeApiError } from '@/lib/apiErrors'
+import { describeApiError, isIconRefusal, isTotpWriteRefusal } from '@/lib/apiErrors'
 
 export function useCreateEntry(dbId: string) {
   const queryClient = useQueryClient()
@@ -18,9 +18,18 @@ export function useCreateEntry(dbId: string) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['children', dbId] })
       queryClient.invalidateQueries({ queryKey: ['search', dbId] })
+      // A saved entry can introduce a category the server then adds to the
+      // database's list (Server 20.0.0), so the picker has to be re-read.
+      queryClient.invalidateQueries({ queryKey: ['db-categories', dbId] })
       toast.success(t('toast.entryCreated'))
     },
     onError: (err) => {
+      // A refused one-time-code write is explained inline by the entry form,
+      // in the browser's language and pointing at the field; a toast with the
+      // server's wording on top would contradict it. The same goes for a
+      // refused icon assignment (400/4007), where the form also reopens the
+      // icon picker.
+      if (isTotpWriteRefusal(err) || isIconRefusal(err)) return
       toast.error(describeApiError(err, t), {
         title: t('toast.entryCreateFailed'),
       })
@@ -46,10 +55,15 @@ export function useUpdateEntry(dbId: string) {
     onSuccess: (_result, variables) => {
       queryClient.invalidateQueries({ queryKey: ['children', dbId] })
       queryClient.invalidateQueries({ queryKey: ['search', dbId] })
+      // A saved entry can introduce a category the server then adds to the
+      // database's list (Server 20.0.0), so the picker has to be re-read.
+      queryClient.invalidateQueries({ queryKey: ['db-categories', dbId] })
       queryClient.invalidateQueries({ queryKey: ['entry', dbId, variables.entryId] })
       toast.success(t('toast.entryUpdated'))
     },
     onError: (err) => {
+      // See useCreateEntry: the entry form owns the message for these.
+      if (isTotpWriteRefusal(err) || isIconRefusal(err)) return
       toast.error(describeApiError(err, t), {
         title: t('toast.entryUpdateFailed'),
       })
@@ -76,6 +90,9 @@ export function useDeleteEntry(dbId: string) {
       // Drop the detail cache outright so the panel can't re-open a deleted
       // entry from a still-"fresh" cache entry.
       queryClient.removeQueries({ queryKey: ['entry', dbId, entryId] })
+      // Unless the server keeps no bin, the entry is now IN it (ES-999), so a
+      // bin view open beside this is a listing short of one row.
+      queryClient.invalidateQueries({ queryKey: ['recyclebin', dbId] })
       toast.success(t('toast.entryDeleted'))
     },
     onError: (err) => {

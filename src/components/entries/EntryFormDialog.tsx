@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { useQueryClient } from '@tanstack/react-query'
 import { Loader2, Wand2 } from 'lucide-react'
 import {
   Dialog,
@@ -9,13 +10,54 @@ import {
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { useCategories } from '@/hooks/useCategories'
 import { Label } from '@/components/ui/label'
 import { Separator } from '@/components/ui/separator'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { PasswordGenerator } from '@/components/common/PasswordGenerator'
-import type { EntryDetail, EntryType, CreateEntryRequest } from '@/api/types'
+import { TotpSection } from './TotpSection'
+import { CertificateMetadata } from './types/FileMetadata'
+import { IconPicker, type IconPickerHandle } from '@/components/icons/IconPicker'
+import { useTotpCapability } from '@/hooks/useTotpCapability'
+import { useIconCapability } from '@/hooks/useIconCapability'
+import { ApiError } from '@/api/client'
+import {
+  describeIconError,
+  describeTotpWriteError,
+  ERRCODE_ICON_ASSIGNMENT,
+  isIconRefusal,
+  totpRefusedField,
+} from '@/lib/apiErrors'
+import {
+  buildIconWrite,
+  ICON_UNCHANGED,
+  storedIconSelection,
+  type IconChoice,
+} from '@/lib/iconChoice'
+import {
+  buildTotpWrite,
+  isTotpWritableType,
+  TOTP_UNTOUCHED,
+  validateTotpDraft,
+  type StoredTotpParams,
+  type TotpEdit,
+  type TotpField,
+} from '@/lib/totp'
+import {
+  calendarDayOf,
+  calendarDayToWire,
+  isValidThru,
+  VALID_THRU_YEAR_FIRST,
+  VALID_THRU_YEAR_LAST,
+} from '@/lib/entryDates'
+import type { EntryDetail, EntryType, CreateEntryRequest, TotpWrite } from '@/api/types'
 
-const MM_YYYY_RE = /^(0[1-9]|1[0-2])\/\d{4}$/
+/**
+ * The `totp.state` values the editor knows how to present. The API asks
+ * that a state a later server adds be treated like `hidden` - no code, no
+ * editor - so the gate names these instead of excluding `hidden` alone.
+ */
+const EDITABLE_TOTP_STATES: readonly string[] = ['none', 'set', 'invalid']
 
 /** Auto-insert the slash and keep only digits so the input stays in MM/YYYY shape. */
 function formatMmYyyy(raw: string): string {
@@ -31,6 +73,13 @@ interface EntryFormDialogProps {
   entry?: EntryDetail | null
   /** Pre-selected type for new entries */
   defaultType?: EntryType
+  /**
+   * Database the entry lives in. The create form needs it to learn from the
+   * database's cached listings whether the server accepts one-time-code
+   * settings (see useTotpCapability); create and edit need it for the icon
+   * picker - the database's `icons` capability, its icons, the upload target.
+   */
+  dbId?: string | null
   /** Called with the form data */
   onSubmit: (data: CreateEntryRequest) => Promise<void>
   isSubmitting: boolean
@@ -41,6 +90,7 @@ export function EntryFormDialog({
   onClose,
   entry,
   defaultType = 'password',
+  dbId,
   onSubmit,
   isSubmitting,
 }: EntryFormDialogProps) {
@@ -51,6 +101,9 @@ export function EntryFormDialog({
   // present them as read-only to avoid misleading the user.
   const isLinked = !!entry?.is_link
   const [error, setError] = useState<string | null>(null)
+  const { data: categoryList } = useCategories(dbId)
+  const categories = categoryList?.data ?? []
+  const categoryListId = useId()
   const [showPasswordGen, setShowPasswordGen] = useState(false)
 
   // Form state — initialize from entry if editing. The dialog is
@@ -62,9 +115,12 @@ export function EntryFormDialog({
   const [pass, setPass] = useState(entry?.pass ?? '')
   const [url, setUrl] = useState(entry?.url ?? '')
   const [comments, setComments] = useState(entry?.comments ?? '')
+  const [category, setCategory] = useState(entry?.category ?? '')
   const [tags, setTags] = useState(entry?.tags ?? '')
   const [importance, setImportance] = useState(entry?.importance ?? 'normal')
-  const [expiresAt, setExpiresAt] = useState(entry?.expires_at?.split('T')[0] ?? '')
+  // expires_at names a calendar day, answered as midnight UTC: the date input
+  // shows its date part in UTC
+  const [expiresAt, setExpiresAt] = useState(calendarDayOf(entry?.expires_at) ?? '')
 
   // Type-specific fields
   const [creditCard, setCreditCard] = useState(entry?.credit_card ?? {})
@@ -76,15 +132,104 @@ export function EntryFormDialog({
   const [putty, setPutty] = useState(entry?.putty ?? {})
   const [teamviewer, setTeamviewer] = useState(entry?.teamviewer ?? {})
 
+  const [filePass, setFilePass] = useState(
+    entry?.certificate?.pass ?? entry?.encrypted_file?.pass ?? '',
+  )
+  const [filePassChanged, setFilePassChanged] = useState(false)
+  const [fileReferences, setFileReferences] = useState(entry?.encrypted_file?.files ?? [])
+  const [fileReferencesChanged, setFileReferencesChanged] = useState(false)
+  const filePassId = useId()
+  const fileReferencesId = useId()
+
+  // One-time code (Server 20.0.0+). The editor is invisible unless the server
+  // has shown that it accepts the `totp` key: on edit the loaded entry carries
+  // `totp` (and says whether this entry's type is writable; `hidden` means we
+  // may not read it, and a write would be refused with 4033; an unknown state
+  // counts as `hidden`), on create a compact row of the database has. Older
+  // servers ignore unknown keys, so there is no way to find out by trying.
+  const serverWritesTotp = useTotpCapability(isEditing ? null : (dbId ?? null))
+  const showTotp = isEditing
+    ? !!entry.totp &&
+      entry.totp.writable !== false &&
+      EDITABLE_TOTP_STATES.includes(entry.totp.state)
+    : serverWritesTotp === true && isTotpWritableType(type)
+  const storedTotp: StoredTotpParams | null =
+    entry?.totp && (entry.totp.state === 'set' || entry.totp.state === 'invalid')
+      ? {
+          algorithm: entry.totp.algorithm ?? null,
+          digits: entry.totp.digits ?? NaN,
+          period: entry.totp.period ?? NaN,
+        }
+      : null
+  const [totp, setTotp] = useState<TotpEdit>(TOTP_UNTOUCHED)
+  const [totpInvalid, setTotpInvalid] = useState<TotpField | null>(null)
+
+  function handleTotpChange(next: TotpEdit) {
+    setTotp(next)
+    setTotpInvalid(null)
+  }
+
+  // Icon (Server 20.0.0+). The picker is invisible unless the database carries
+  // the `icons` capability: an older server stores `image_*` unchecked, so
+  // nothing icon-related is offered or sent there. Same payload rule as the
+  // one-time code - the keys travel only when the user changed the icon.
+  const queryClient = useQueryClient()
+  const iconCapability = useIconCapability(dbId)
+  const showIconPicker = !!dbId && iconCapability !== undefined
+  const [iconChoice, setIconChoice] = useState<IconChoice>(ICON_UNCHANGED)
+  const iconPickerRef = useRef<IconPickerHandle>(null)
+
+  // The secret must not outlive the dialog: drop the editing state on every
+  // way out (the parents also unmount the dialog, this makes it explicit).
+  // The icon choice goes with it - carried into the next entry it would be a
+  // silent wrong write, not a refusal, since the name is valid in this database.
+  function handleClose() {
+    setTotp(TOTP_UNTOUCHED)
+    setIconChoice(ICON_UNCHANGED)
+    onClose()
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
     if (!name.trim()) return
     setError(null)
 
     if (type === 'credit_card' && creditCard.valid_thru) {
-      if (!MM_YYYY_RE.test(creditCard.valid_thru)) {
-        setError(t('entryForm.invalidValidThru'))
+      if (!isValidThru(creditCard.valid_thru)) {
+        setError(
+          t('entryForm.invalidValidThru', {
+            first: VALID_THRU_YEAR_FIRST,
+            last: VALID_THRU_YEAR_LAST,
+          }),
+        )
         return
+      }
+    }
+
+    // An image that was chosen but not uploaded would be dropped without a
+    // word: the upload is a step of its own and has to come first.
+    if (showIconPicker && iconPickerRef.current?.hasPendingUpload()) {
+      setError(t('entryForm.icon.errors.pendingUpload'))
+      iconPickerRef.current.open('upload')
+      return
+    }
+
+    // `totp` is built explicitly, never through clearable(): untouched omits
+    // the key, remove sends the literal null, a new secret sends all four
+    // members, a parameter change without a secret sends the parameters
+    // only. An empty string would be a shape error (4005), not a clear. The
+    // server's admission rules are applied here first so a typo is caught
+    // without a round trip; the server judges again.
+    let totpWrite: TotpWrite | null | undefined
+    if (showTotp) {
+      totpWrite = buildTotpWrite(totp, storedTotp)
+      if (totpWrite) {
+        const failing = validateTotpDraft(totpWrite)
+        if (failing) {
+          setTotpInvalid(failing)
+          setError(t(`entryForm.oneTimeCode.errors.${failing}`))
+          return
+        }
       }
     }
 
@@ -100,6 +245,7 @@ export function EntryFormDialog({
       importance,
       tags: clearable(tags),
       comments: clearable(comments),
+      category: clearable(category),
     }
     // `type` only belongs in a create payload; UpdateEntryRequest has no
     // `type`, so omit it when editing.
@@ -109,7 +255,8 @@ export function EntryFormDialog({
     // Credit Card: expiry is derived from valid_thru on the server; omitting
     // expires_at here avoids overwriting the server-computed value.
     if (type !== 'credit_card') {
-      base.expires_at = expiresAt ? new Date(expiresAt).toISOString() : null
+      // the picked day as midnight UTC of that day, never the user's local midnight
+      base.expires_at = expiresAt ? calendarDayToWire(expiresAt) : null
     }
 
     // Add type-specific fields
@@ -148,21 +295,72 @@ export function EntryFormDialog({
         Object.assign(base, { putty: puttyPayload })
       }
       if (type === 'teamviewer') Object.assign(base, { teamviewer })
+      // Hidden or untouched secrets/references must not be cleared by a common-field edit.
+      if (type === 'certificate' && !isLinked && (!isEditing || filePassChanged)) {
+        base.certificate = { pass: filePass }
+      }
+      if (type === 'encrypted_file' && !isLinked) {
+        const fields: NonNullable<CreateEntryRequest['encrypted_file']> = {}
+        if (!isEditing || filePassChanged) fields.pass = filePass
+        if (!isEditing || fileReferencesChanged) fields.files = fileReferences
+        if (Object.keys(fields).length > 0) base.encrypted_file = fields
+      }
+    }
+
+    if (totpWrite !== undefined) {
+      base.totp = totpWrite
+    }
+
+    // The icon keys: none while the icon is untouched, otherwise exactly one
+    // of the three documented forms (database icon by name / standard icon
+    // by number / type default). Never a position for a database icon - the
+    // server owns it.
+    if (showIconPicker) {
+      Object.assign(base, buildIconWrite(iconChoice))
     }
 
     try {
       await onSubmit(base)
-      onClose()
-    } catch {
+      handleClose()
+    } catch (err) {
       // The save failure is surfaced by the mutation's onError toast; showing
       // an inline alert here too would duplicate the same message. Swallow the
       // rejection so the dialog stays open (without closing) for a retry.
+      // The exception is a refused one-time-code write (4001-4006, 4033): the
+      // toast skips those, and this form names the member in the browser's
+      // language - status first, then code, never the server's text. A 4001
+      // to a parameter-only change means the stored seed produces no code;
+      // the secret input is still the one to highlight, since a new secret
+      // is the repair.
+      if (err instanceof ApiError) {
+        const secretSent = !!totpWrite && 'secret' in totpWrite
+        const message = describeTotpWriteError(err.status, err.code, t, secretSent)
+        if (message) {
+          setTotpInvalid(totpRefusedField(err.status, err.code))
+          setError(message)
+        } else if (isIconRefusal(err)) {
+          // 400/4007: the chosen icon is not (or no longer) usable, and
+          // nothing was written. Same division of labour as above - the toast
+          // skips it, this form explains it. The refused choice is dropped,
+          // the icon list re-read (the rows too: their icons may be what
+          // changed) and the picker reopened for another pick. An icon that
+          // was uploaded for this save stays in the database; there is no
+          // REST delete, and none is needed.
+          setError(describeIconError(err.status, err.code, t))
+          if (err.code === ERRCODE_ICON_ASSIGNMENT && dbId) {
+            setIconChoice(ICON_UNCHANGED)
+            void queryClient.invalidateQueries({ queryKey: ['db-icons', dbId] })
+            void queryClient.invalidateQueries({ queryKey: ['children', dbId] })
+            iconPickerRef.current?.open('database')
+          }
+        }
+      }
     }
   }
 
 
   return (
-    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && onClose()}>
+    <Dialog open={open} onOpenChange={(isOpen) => !isOpen && handleClose()}>
       <DialogContent className="max-h-[85vh] max-w-lg overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
@@ -189,6 +387,22 @@ export function EntryFormDialog({
               data-lpignore="true"
             />
           </div>
+
+          {/* Icon (Server 20.0.0+) — only when the database reports the capability */}
+          {showIconPicker && (
+            <IconPicker
+              ref={iconPickerRef}
+              dbId={dbId}
+              capability={iconCapability}
+              entryType={type}
+              stored={storedIconSelection(entry)}
+              storedIconFile={entry?.icon}
+              value={iconChoice}
+              onChange={setIconChoice}
+              entryUrl={type === 'password' || type === 'custom' ? url : entry?.url}
+              disabled={isSubmitting}
+            />
+          )}
 
           <Separator />
 
@@ -349,6 +563,106 @@ export function EntryFormDialog({
             ]} />
           )}
 
+          {(type === 'certificate' || type === 'encrypted_file') && (
+            <div className="space-y-2">
+              <Label htmlFor={filePassId}>{t('entry.password')}</Label>
+              <Input
+                id={filePassId}
+                type="password"
+                value={filePass}
+                disabled={isLinked}
+                readOnly={isLinked}
+                autoComplete="new-password"
+                onChange={(e) => {
+                  setFilePass(e.target.value)
+                  setFilePassChanged(true)
+                }}
+              />
+            </div>
+          )}
+
+          {type === 'certificate' && (
+            <>
+              {entry?.certificate && <CertificateMetadata certificate={entry.certificate} />}
+              <p className="text-muted-foreground text-xs">{t(isLinked ? 'entryForm.linkedNotice' : 'fileEntry.certificateEditHint')}</p>
+            </>
+          )}
+
+          {type === 'encrypted_file' && (
+            <fieldset className="space-y-3">
+              <legend className="text-sm font-medium">{t('fileEntry.references')}</legend>
+              <p className="text-muted-foreground text-xs">{t('fileEntry.referencesHint')}</p>
+              {fileReferences.map((file, index) => (
+                <div key={index} className="space-y-2 rounded-md border p-3">
+                  <Label htmlFor={`${fileReferencesId}-name-${index}`}>{t('entry.fileName')}</Label>
+                  <Input
+                    id={`${fileReferencesId}-name-${index}`}
+                    value={file.name}
+                    disabled={isLinked}
+                    readOnly={isLinked}
+                    onChange={(e) => {
+                      setFileReferences((files) =>
+                        files.map((f, i) => (i === index ? { ...f, name: e.target.value } : f)),
+                      )
+                      setFileReferencesChanged(true)
+                    }}
+                  />
+                  <Label htmlFor={`${fileReferencesId}-path-${index}`}>{t('fileEntry.path')}</Label>
+                  <Input
+                    id={`${fileReferencesId}-path-${index}`}
+                    value={file.path}
+                    disabled={isLinked}
+                    readOnly={isLinked}
+                    onChange={(e) => {
+                      setFileReferences((files) =>
+                        files.map((f, i) => (i === index ? { ...f, path: e.target.value } : f)),
+                      )
+                      setFileReferencesChanged(true)
+                    }}
+                  />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={isLinked}
+                    onClick={() => {
+                      setFileReferences((files) => files.filter((_, i) => i !== index))
+                      setFileReferencesChanged(true)
+                    }}
+                  >
+                    {t('fileEntry.removeReference')}
+                  </Button>
+                </div>
+              ))}
+              {!isLinked && (!isEditing || entry?.encrypted_file?.files !== undefined) && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setFileReferences((files) => [...files, { name: '', path: '' }])
+                    setFileReferencesChanged(true)
+                  }}
+                >
+                  {t('fileEntry.addReference')}
+                </Button>
+              )}
+            </fieldset>
+          )}
+
+          {/* One-time code (Server 20.0.0+) — only when the server has shown it accepts it */}
+          {showTotp && (
+            <>
+              <Separator />
+              <TotpSection
+                stored={entry?.totp}
+                value={totp}
+                onChange={handleTotpChange}
+                invalidField={totpInvalid}
+              />
+            </>
+          )}
+
           <Separator />
 
           {/* Common fields */}
@@ -363,6 +677,32 @@ export function EntryFormDialog({
                 data-1p-ignore
                 data-lpignore="true"
               />
+            </div>
+
+            {/* Free text with the database's own list as suggestions - the
+                same as the Windows client, whose category control is an
+                editable combo box. A server older than 20.0.0 has no list, and
+                then this is simply a text field. Saving a new value teaches
+                the list (the server adopts it), which is why the mutations
+                invalidate ['db-categories']. */}
+            <div className="space-y-2">
+              <Label>{t('entry.category')}</Label>
+              <Input
+                value={category}
+                onChange={(e) => setCategory(e.target.value)}
+                placeholder={t('entryForm.categoryPlaceholder')}
+                list={categoryListId}
+                autoComplete="off"
+                data-1p-ignore
+                data-lpignore="true"
+              />
+              {categories.length > 0 && (
+                <datalist id={categoryListId} data-testid="category-options">
+                  {categories.map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -414,7 +754,7 @@ export function EntryFormDialog({
 
           {/* Actions */}
           <div className="flex gap-2 pt-2">
-            <Button type="button" variant="outline" className="flex-1" onClick={onClose}>
+            <Button type="button" variant="outline" className="flex-1" onClick={handleClose}>
               {t('common.cancel')}
             </Button>
             <Button type="submit" className="flex-1" disabled={!name.trim() || isSubmitting}>
@@ -449,7 +789,7 @@ function TypeFields({
         const isMmYyyy = def.kind === 'mm-yyyy'
         const isInteger = def.kind === 'integer'
         const isPassword = def.type === 'password'
-        const invalidMmYyyy = isMmYyyy && raw !== '' && !MM_YYYY_RE.test(raw)
+        const invalidMmYyyy = isMmYyyy && raw !== '' && !isValidThru(raw)
         return (
           <div key={def.key} className="space-y-1">
             <Label className="text-xs">{def.label}</Label>

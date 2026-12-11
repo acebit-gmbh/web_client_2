@@ -38,6 +38,8 @@
     "invalidCredentials": "Ung\u00fcltiger Benutzername oder Passwort",
     "tfaEmailSendFailed": "Der Server kann die Bestätigungs-E-Mail derzeit nicht senden. Bitte wenden Sie sich an Ihren Administrator.",
     "tfaEmailMissing": "Für Ihr Konto ist keine E-Mail-Adresse für die Zwei-Faktor-Authentifizierung hinterlegt. Bitte wenden Sie sich an Ihren Administrator.",
+    "alreadySignedIn": "Dieses Konto ist bereits an anderer Stelle angemeldet, und der Server erlaubt keine zweite Anmeldung. Melden Sie sich dort zuerst ab, oder wenden Sie sich an Ihren Administrator.",
+    "signInMethodOff": "Diese Anmeldemethode ist auf dem Server ausgeschaltet. Verwenden Sie eine andere Anmeldemethode, oder wenden Sie sich an Ihren Administrator.",
     "passkeyCancel": "Passkey-Authentifizierung wurde abgebrochen",
     "passkeyError": "Passkey-Authentifizierung fehlgeschlagen",
     "options": "Optionen"
@@ -69,6 +71,8 @@
     "expired": "abgelaufen",
     "comments": "Kommentare",
     "customFields": "Benutzerdefinierte Felder",
+    "customFieldTrue": "Ja",
+    "customFieldFalse": "Nein",
     "cardNumber": "Kartennummer",
     "cardHolder": "Karteninhaber",
     "validThru": "G\u00fcltig bis",
@@ -126,7 +130,31 @@
     "keyPass": "Schlüssel-Passphrase",
     "revealPassword": "Wert anzeigen",
     "hidePassword": "Wert verbergen",
-    "detailsTitle": "Eintragsdetails"
+    "detailsTitle": "Eintragsdetails",
+    "oneTimeCode": {
+      "label": "Einmalcode",
+      "show": "Code anzeigen",
+      "hide": "Code verbergen",
+      "hasCode": "Hat einen Einmalcode",
+      "secondsLeft": "noch {{seconds}} s",
+      "notAvailable": "Der Einmalcode ist für Sie nicht verfügbar.",
+      "none": "Dieser Eintrag hat keinen Einmalcode.",
+      "unsupported": "Für diesen Eintragstyp sind keine Einmalcodes verfügbar.",
+      "loadFailed": "Der Einmalcode konnte nicht geladen werden."
+    },
+    "conditionalAccess": {
+      "title": "Warnung",
+      "agree": "Ich stimme zu",
+      "continue": "Fortfahren"
+    },
+    "unsupportedType": "Dieser Eintragstyp wird im Web-Client nicht unterstützt.",
+    "certificate": {
+      "subject": "Betreff",
+      "issuer": "Aussteller",
+      "validFrom": "Gültig ab",
+      "validTo": "Gültig bis",
+      "thumbprint": "Fingerabdruck"
+    }
   },
   "document": {
     "downloadWarningTitle": "Vertrauliches Dokument herunterladen",
@@ -138,14 +166,17 @@
     "protected": "Gesch\u00fctzt",
     "label": "Zweites Passwort",
     "unlock": "Entsperren",
-    "wrongPassword": "Falsches zweites Passwort"
+    "wrongPassword": "Falsches zweites Passwort",
+    "cannotOpen": "Dieser Eintrag ist durch ein zweites Passwort geschützt und kann im Web-Client nicht geöffnet werden.",
+    "readOnly": "Dieser Eintrag ist durch ein zweites Passwort geschützt und kann im Web-Client nicht geändert werden."
   },
   "sidebar": {
     "folders": "Ordner",
     "root": "Stammverzeichnis",
     "treeLabel": "Ordnernavigation",
     "expand": "Ordner aufklappen",
-    "collapse": "Ordner einklappen"
+    "collapse": "Ordner einklappen",
+    "recycleBin": "Papierkorb"
   },
   "database": {
     "select": "Datenbank ausw\u00e4hlen",
@@ -194,6 +225,10 @@
     "passwordMismatch": "Neue Passw\u00f6rter stimmen nicht \u00fcberein",
     "passwordChanged": "Passwort erfolgreich ge\u00e4ndert"
   },
+  "passwordGate": {
+    "title": "Ändern Sie Ihr Passwort",
+    "description": "Ihr Passwort muss geändert werden, bevor Sie Ihre Datenbanken öffnen können."
+  },
   "passkey": {
     "title": "Passkeys",
     "description": "Anmeldung ohne Passwort mit Biometrie oder Sicherheitsschl\u00fcssel",
@@ -229,7 +264,12 @@
     "url": "URL",
     "updated": "Aktualisiert",
     "high": "Hoch",
-    "openUrl": "URL in neuem Tab öffnen"
+    "openUrl": "URL in neuem Tab öffnen",
+    "folderContents": "{{entries}} · {{folders}}",
+    "folderEntries_one": "{{count}} Eintrag",
+    "folderEntries_other": "{{count}} Einträge",
+    "folderFolders_one": "{{count}} Ordner",
+    "folderFolders_other": "{{count}} Ordner"
   },
   "status": {
     "sessionActive": "Sitzung aktiv",
@@ -260,7 +300,9 @@
     "teamviewer": "TeamViewer",
     "passkey": "Passkey",
     "custom": "Benutzerdefiniert",
-    "folder": "Ordner"
+    "folder": "Ordner",
+    "encrypted_file": "Verschlüsselte Datei",
+    "certificate": "Zertifikat"
   },
   "entryForm": {
     "createTitle": "Neuer Eintrag",
@@ -270,12 +312,106 @@
     "generate": "Generieren",
     "create": "Erstellen",
     "tagsPlaceholder": "Tag1, Tag2, Tag3",
-    "invalidValidThru": "Gültig bis muss im Format MM/JJJJ angegeben werden (z. B. 08/2028).",
+    "categoryPlaceholder": "Banking, Internet, ...",
+    "invalidValidThru": "Gültig bis muss im Format MM/JJJJ mit einem Jahr von {{first}} bis {{last}} angegeben werden (z. B. 08/2028).",
     "expiresFromValidThru": "Wird bei Kreditkarten automatisch aus \"Gültig bis\" gesetzt.",
     "linkedNotice": "Login und Passwort dieses Eintrags sind mit einem anderen Eintrag verknüpft und können hier nicht bearbeitet werden.",
     "importanceLow": "Niedrig",
     "importanceNormal": "Normal",
-    "importanceHigh": "Hoch"
+    "importanceHigh": "Hoch",
+    "oneTimeCode": {
+      "title": "Einmalcode",
+      "add": "Einmalcode hinzufügen",
+      "replace": "Einmalcode ersetzen",
+      "remove": "Einmalcode entfernen",
+      "removeTitle": "Einmalcode entfernen",
+      "removeDesc": "Das Geheimnis wird beim Speichern vom Server gelöscht. Um den Code erneut einzurichten, ist ein neues Geheimnis des Dienstes erforderlich.",
+      "removePending": "Der Einmalcode wird beim Speichern entfernt.",
+      "keep": "Einmalcode behalten",
+      "discard": "Änderungen verwerfen",
+      "storedSummary": "{{algorithm}} · {{digits}} Stellen · alle {{period}} s",
+      "unknownAlgorithm": "unbekannter Algorithmus",
+      "invalidNotice": "Das gespeicherte Geheimnis erzeugt keinen Code. Ersetzen Sie es, um den Eintrag zu reparieren.",
+      "nonConformingNotice": "Die gespeicherten Einstellungen liegen außerhalb des zulässigen Bereichs (6 bis 8 Stellen, 15 bis 120 Sekunden). Beim Speichern werden sie in den Bereich gebracht.",
+      "paste": "Einrichtungslink oder Geheimnis",
+      "pastePlaceholder": "otpauth://totp/… oder das Geheimnis",
+      "pasteHint": "Fügen Sie den otpauth://-Link des Dienstes oder dessen Geheimnis ein. QR-Codes können hier noch nicht gescannt werden.",
+      "pasteInvalid": "Der eingefügte Link konnte nicht gelesen werden. Es werden nur otpauth://-Links für zeitbasierte Codes unterstützt.",
+      "filledFrom": "Aus dem Link für {{source}} übernommen.",
+      "filledFromLink": "Aus dem eingefügten Link übernommen.",
+      "secret": "Geheimnis",
+      "secretPlaceholderNew": "Base32-Geheimnis des Dienstes",
+      "secretPlaceholderKeep": "Leer lassen, um das aktuelle Geheimnis zu behalten",
+      "showSecret": "Geheimnis anzeigen",
+      "hideSecret": "Geheimnis verbergen",
+      "algorithm": "Algorithmus",
+      "digits": "Stellen",
+      "period": "Intervall (Sekunden)",
+      "errors": {
+        "secret": "Das Geheimnis muss aus 16 bis 128 Base32-Zeichen (A–Z, 2–7) bestehen.",
+        "storedSecret": "Das gespeicherte Geheimnis erzeugt keinen Code. Geben Sie ein neues Geheimnis ein, um es zu ersetzen.",
+        "algorithm": "Der Algorithmus muss SHA1, SHA256 oder SHA512 sein.",
+        "digits": "Ein Einmalcode hat 6 bis 8 Stellen.",
+        "period": "Das Intervall muss zwischen 15 und 120 Sekunden liegen.",
+        "shape": "Die Einstellungen des Einmalcodes wurden nicht übernommen. Laden Sie den Eintrag neu und versuchen Sie es erneut.",
+        "entryType": "Dieser Eintragstyp kann keinen Einmalcode enthalten.",
+        "readRequired": "Sie benötigen Leserechte für diesen Eintrag, um seinen Einmalcode zu ändern."
+      }
+    },
+    "icon": {
+      "title": "Symbol",
+      "change": "Symbol ändern",
+      "done": "Fertig",
+      "undo": "Symboländerung verwerfen",
+      "descDefault": "Standardsymbol des Eintragstyps",
+      "descStandard": "Standardsymbol {{number}}",
+      "descCustom": "Datenbanksymbol: {{name}}",
+      "descMissing": "Das zugewiesene Datenbanksymbol ist nicht mehr verfügbar",
+      "storedAs": "Ein anderes Symbol verwendet diesen Namen bereits, daher wurde das neue Symbol als \"{{name}}\" gespeichert.",
+      "tabStandard": "Standard",
+      "tabDatabase": "Diese Datenbank",
+      "tabUpload": "Hochladen",
+      "defaultForType": "Standard für den Typ",
+      "standardGroup": "Standardsymbole",
+      "standardIcon": "Standardsymbol {{number}}",
+      "databaseGroup": "Symbole dieser Datenbank",
+      "filter": "Nach Namen filtern",
+      "noMatch": "Kein Symbol entspricht dem Filter.",
+      "listLoading": "Symbole werden geladen...",
+      "listFailed": "Die Symbole dieser Datenbank konnten nicht geladen werden.",
+      "listEmpty": "Diese Datenbank enthält noch keine Symbole.",
+      "listEmptyUpload": "Diese Datenbank enthält noch keine Symbole. Laden Sie ein Bild hoch, um das erste hinzuzufügen.",
+      "chooseFile": "Bild auswählen...",
+      "chooseAnother": "Anderes Bild auswählen",
+      "discard": "Bild verwerfen",
+      "preview": "Vorschau des neuen Symbols",
+      "name": "Symbolname",
+      "nameHint": "Der Name kennzeichnet das Symbol innerhalb dieser Datenbank.",
+      "upload": "Hochladen und verwenden",
+      "uploading": "Wird hochgeladen...",
+      "uploadHint": "PNG, JPEG, GIF, WebP oder BMP. Das Bild wird auf 64 × 64 Pixel skaliert und in der Datenbank gespeichert, wo es alle Benutzer dieser Datenbank sehen können.",
+      "errors": {
+        "fileType": "Dieser Dateityp wird nicht unterstützt. Wählen Sie ein Bild im Format PNG, JPEG, GIF, WebP oder BMP.",
+        "fileTooLarge": "Die Datei ist zu groß (höchstens {{max}}). Wählen Sie ein kleineres Bild.",
+        "decode": "Das Bild konnte nicht gelesen werden. Wählen Sie eine andere Datei.",
+        "unsupported": "Dieser Browser kann das Bild nicht aufbereiten. Verwenden Sie einen aktuellen Browser.",
+        "encodedTooLarge": "Auch mit 64 × 64 Pixeln ist das Bild größer als {{max}}. Wählen Sie ein einfacheres Bild.",
+        "nameEmpty": "Geben Sie einen Namen für das Symbol ein.",
+        "nameTooLong": "Der Name darf höchstens 100 Zeichen lang sein.",
+        "nameTooManyBytes": "Der Name ist für den Server zu lang. Kürzen Sie ihn.",
+        "nameForbidden": "Der Name enthält unzulässige Zeichen (Steuerzeichen).",
+        "nameRefused": "Der Server hat den Symbolnamen nicht akzeptiert. Versuchen Sie es mit einem kürzeren, einfacheren Namen.",
+        "image": "Der Server konnte dieses Bild nicht verwenden. Wählen Sie ein anderes Bild.",
+        "tooLarge": "Der Server hat das Bild als zu groß abgelehnt. Wählen Sie ein einfacheres Bild.",
+        "quota": "Diese Datenbank kann keine weiteren Symbole aufnehmen. Verwenden Sie eines der vorhandenen Symbole.",
+        "readOnly": "Hier können keine Symbole hochgeladen werden: Der Server ist ein schreibgeschützter Spiegelserver, oder Sie sind nicht zum Hochladen berechtigt.",
+        "gone": "Das ausgewählte Symbol ist in dieser Datenbank nicht mehr vorhanden. Wählen Sie ein anderes Symbol.",
+        "tooLargeOrConnection": "Der Server hat auf den Upload nicht geantwortet. Möglicherweise ist das Bild zu groß, oder die Verbindung wurde unterbrochen. Versuchen Sie es erneut oder wählen Sie ein einfacheres Bild.",
+        "uploadFailed": "Das Symbol konnte nicht hochgeladen werden. Bitte versuchen Sie es erneut.",
+        "uploadAnswer": "Das Symbol wurde gespeichert, aber die Antwort des Servers konnte nicht verwendet werden. Öffnen Sie die Symbolliste erneut und wählen Sie es dort aus.",
+        "pendingUpload": "Sie haben ein Bild ausgewählt, das noch nicht hochgeladen wurde. Laden Sie es hoch oder verwerfen Sie es, und speichern Sie dann."
+      }
+    }
   },
   "folderForm": {
     "createTitle": "Neuer Ordner",
@@ -290,8 +426,14 @@
   "confirm": {
     "deleteEntryTitle": "Eintrag l\u00f6schen",
     "deleteEntryDesc": "M\u00f6chten Sie diesen Eintrag wirklich l\u00f6schen? Diese Aktion kann nicht r\u00fcckg\u00e4ngig gemacht werden.",
+    "deleteEntryDescBin": "M\u00f6chten Sie diesen Eintrag wirklich l\u00f6schen? Er wird in den Papierkorb des Servers verschoben und kann dort im Windows-Client wiederhergestellt werden.",
     "deleteFolderTitle": "Ordner l\u00f6schen",
-    "deleteFolderDesc": "M\u00f6chten Sie diesen Ordner und seinen gesamten Inhalt wirklich l\u00f6schen? Diese Aktion kann nicht r\u00fcckg\u00e4ngig gemacht werden."
+    "deleteFolderDesc": "M\u00f6chten Sie diesen Ordner und seinen gesamten Inhalt wirklich l\u00f6schen? Diese Aktion kann nicht r\u00fcckg\u00e4ngig gemacht werden.",
+    "deleteFolderDescBin": "M\u00f6chten Sie diesen Ordner und seinen gesamten Inhalt wirklich l\u00f6schen? Sie werden in den Papierkorb des Servers verschoben und k\u00f6nnen dort im Windows-Client wiederhergestellt werden.",
+    "purgeItemTitle": "Endg\u00fcltig l\u00f6schen?",
+    "purgeItemDesc": "\u201e{{name}}\u201c wird endg\u00fcltig gel\u00f6scht. Das kann nicht r\u00fcckg\u00e4ngig gemacht werden.",
+    "emptyRecycleBinTitle": "Papierkorb leeren?",
+    "emptyRecycleBinDesc": "Alles im Papierkorb, das Sie l\u00f6schen d\u00fcrfen, wird endg\u00fcltig gel\u00f6scht. Das kann nicht r\u00fcckg\u00e4ngig gemacht werden."
   },
   "folderPicker": {
     "title": "Ordner ausw\u00e4hlen",
@@ -347,7 +489,14 @@
     "fileTooLargeTitle": "Datei zu groß",
     "folderGone": "Dieser Ordner existiert nicht mehr.",
     "dismiss": "Benachrichtigung schließen",
-    "regionLabel": "Benachrichtigungen"
+    "regionLabel": "Benachrichtigungen",
+    "itemRestored": "Element wiederhergestellt",
+    "itemRestoreFailed": "Element konnte nicht wiederhergestellt werden",
+    "itemPurged": "Element endgültig gelöscht",
+    "itemPurgeFailed": "Element konnte nicht gelöscht werden",
+    "recycleBinEmptied": "Papierkorb geleert",
+    "recycleBinPartlyEmptied": "Elemente, die Sie nicht löschen dürfen, sind weiterhin im Papierkorb",
+    "recycleBinEmptyFailed": "Papierkorb konnte nicht geleert werden"
   },
   "upload": {
     "title": "Dokument wird hochgeladen",
@@ -356,6 +505,7 @@
   },
   "errors": {
     "network": "Der Server ist nicht erreichbar. Prüfen Sie Ihre Netzwerkverbindung — bei einem privaten TLS-Zertifikat stellen Sie sicher, dass das CA-Zertifikat auf diesem Gerät vertraut ist.",
+    "uploadInterrupted": "Der Upload wurde unterbrochen, bevor der Server geantwortet hat. Prüfen Sie Ihre Netzwerkverbindung und versuchen Sie es erneut.",
     "sessionExpired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
     "permissionDenied": "Sie haben keine Berechtigung für diese Aktion. Wenden Sie sich an Ihren Administrator, wenn Sie dies für falsch halten.",
     "notFound": "Das Element wurde nicht gefunden. Möglicherweise wurde es von jemand anderem gelöscht oder verschoben.",
@@ -366,5 +516,39 @@
     "boundaryTitle": "Etwas ist schief gelaufen",
     "searchFailed": "Suche fehlgeschlagen. Bitte versuchen Sie es erneut.",
     "loadDatabases": "Ihre Datenbanken konnten nicht geladen werden. Bitte versuchen Sie es erneut."
+  },
+  "recycleBin": {
+    "title": "Papierkorb",
+    "itemCount_one": "{{count}} Element",
+    "itemCount_other": "{{count}} Elemente",
+    "empty": "Papierkorb leeren",
+    "emptyState": "Der Papierkorb ist leer",
+    "emptyStateHint": "Gelöschte Einträge und Ordner bleiben hier, damit Sie sie zurückholen können. Der Papierkorb fasst eine begrenzte Anzahl und entfernt zuerst die ältesten.",
+    "keeps": "fasst bis zu {{max}}",
+    "restore": "Wiederherstellen",
+    "restoreItem": "{{name}} wiederherstellen",
+    "purge": "Endgültig löschen",
+    "purgeItem": "{{name}} endgültig löschen",
+    "folderWithContents": "Ordner, mit seinem gesamten Inhalt",
+    "deletedBy": "gelöscht von {{user}}",
+    "deletedByYou": "von Ihnen gelöscht",
+    "loadFailed": "Der Papierkorb konnte nicht geladen werden.",
+    "truncatedNotice": "Es werden die ersten {{count}} Elemente des Papierkorbs angezeigt."
+  },
+  "fileEntry": {
+    "downloadWarningTitle": "Vertrauliche Datei herunterladen",
+    "downloadWarningDesc": "Diese Datei wird außerhalb Ihrer Password Depot-Datenbank gespeichert. Bewahren Sie sie sicher auf und löschen Sie sie von Ihrem Gerät, wenn Sie sie nicht mehr benötigen.",
+    "certificateEditHint": "Speichern Sie den Eintrag und laden Sie anschließend das öffentliche Zertifikat und den privaten Schlüssel getrennt in der Detailansicht hoch. Zertifikatdetails sind schreibgeschützt.",
+    "references": "Dateiverweise",
+    "referencesHint": "Dies sind Verweise auf Dateien auf einem anderen Computer. Der Web-Client kann die Verweise bearbeiten, diese Dateien aber nicht öffnen, hochladen, herunterladen, verschlüsseln oder entschlüsseln.",
+    "path": "Ordner",
+    "addReference": "Verweis hinzufügen",
+    "removeReference": "Verweis entfernen",
+    "publicKey": "Öffentliches Zertifikat",
+    "privateKey": "Privater Schlüssel",
+    "noAttachment": "Keine Datei angehängt.",
+    "downloadPart": "{{part}} herunterladen",
+    "uploadPart": "{{part}} hochladen",
+    "replacePart": "{{part}} ersetzen"
   }
 }

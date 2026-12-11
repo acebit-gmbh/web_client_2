@@ -38,6 +38,8 @@
     "invalidCredentials": "Invalid username or password",
     "tfaEmailSendFailed": "The server cannot send the verification email right now. Please contact your administrator.",
     "tfaEmailMissing": "Your account has no email address for two-factor authentication. Please contact your administrator.",
+    "alreadySignedIn": "This account is already signed in elsewhere, and the server does not allow a second sign-in. Sign out there first, or contact your administrator.",
+    "signInMethodOff": "This sign-in method is turned off on the server. Use another sign-in method, or contact your administrator.",
     "passkeyCancel": "Passkey authentication was cancelled",
     "passkeyError": "Passkey authentication failed",
     "options": "Options"
@@ -69,6 +71,8 @@
     "expired": "expired",
     "comments": "Comments",
     "customFields": "Custom Fields",
+    "customFieldTrue": "Yes",
+    "customFieldFalse": "No",
     "cardNumber": "Card Number",
     "cardHolder": "Cardholder",
     "validThru": "Valid Thru",
@@ -126,7 +130,31 @@
     "keyPass": "Key Passphrase",
     "revealPassword": "Reveal value",
     "hidePassword": "Hide value",
-    "detailsTitle": "Entry Details"
+    "detailsTitle": "Entry Details",
+    "oneTimeCode": {
+      "label": "One-Time Code",
+      "show": "Show code",
+      "hide": "Hide code",
+      "hasCode": "Has a one-time code",
+      "secondsLeft": "{{seconds}} s left",
+      "notAvailable": "The one-time code is not available for you.",
+      "none": "This entry has no one-time code.",
+      "unsupported": "One-time codes are not available for this entry type.",
+      "loadFailed": "The one-time code could not be loaded."
+    },
+    "conditionalAccess": {
+      "title": "Warning",
+      "agree": "I agree",
+      "continue": "Continue"
+    },
+    "unsupportedType": "Entry type not supported in the web client.",
+    "certificate": {
+      "subject": "Subject",
+      "issuer": "Issuer",
+      "validFrom": "Valid From",
+      "validTo": "Valid To",
+      "thumbprint": "Thumbprint"
+    }
   },
   "document": {
     "downloadWarningTitle": "Download Confidential Document",
@@ -138,14 +166,17 @@
     "protected": "Protected",
     "label": "Second Password",
     "unlock": "Unlock",
-    "wrongPassword": "Wrong second password"
+    "wrongPassword": "Wrong second password",
+    "cannotOpen": "This entry is protected by a second password and cannot be opened in the web client.",
+    "readOnly": "This entry is protected by a second password and cannot be changed in the web client."
   },
   "sidebar": {
     "folders": "Folders",
     "root": "Root",
     "treeLabel": "Folder navigation",
     "expand": "Expand folder",
-    "collapse": "Collapse folder"
+    "collapse": "Collapse folder",
+    "recycleBin": "Recycle bin"
   },
   "database": {
     "select": "Select database",
@@ -194,6 +225,10 @@
     "passwordMismatch": "New passwords do not match",
     "passwordChanged": "Password changed successfully"
   },
+  "passwordGate": {
+    "title": "Change your password",
+    "description": "Your password must be changed before you can open your databases."
+  },
   "passkey": {
     "title": "Passkeys",
     "description": "Sign in without a password using biometrics or a security key",
@@ -229,7 +264,12 @@
     "url": "URL",
     "updated": "Updated",
     "high": "High",
-    "openUrl": "Open URL in new tab"
+    "openUrl": "Open URL in new tab",
+    "folderContents": "{{entries}} · {{folders}}",
+    "folderEntries_one": "{{count}} entry",
+    "folderEntries_other": "{{count}} entries",
+    "folderFolders_one": "{{count}} folder",
+    "folderFolders_other": "{{count}} folders"
   },
   "status": {
     "sessionActive": "Session active",
@@ -260,7 +300,9 @@
     "teamviewer": "TeamViewer",
     "passkey": "Passkey",
     "custom": "Custom",
-    "folder": "Folder"
+    "folder": "Folder",
+    "encrypted_file": "Encrypted File",
+    "certificate": "Certificate"
   },
   "entryForm": {
     "createTitle": "New Entry",
@@ -270,12 +312,106 @@
     "generate": "Generate",
     "create": "Create",
     "tagsPlaceholder": "tag1, tag2, tag3",
-    "invalidValidThru": "Valid Thru must be in MM/YYYY format (e.g. 08/2028).",
+    "categoryPlaceholder": "Banking, Internet, ...",
+    "invalidValidThru": "Valid Thru must be in MM/YYYY format, with a year from {{first}} to {{last}} (e.g. 08/2028).",
     "expiresFromValidThru": "Set automatically from Valid Thru for Credit Card entries.",
     "linkedNotice": "This entry's login and password are linked from another entry and cannot be edited here.",
     "importanceLow": "Low",
     "importanceNormal": "Normal",
-    "importanceHigh": "High"
+    "importanceHigh": "High",
+    "oneTimeCode": {
+      "title": "One-Time Code",
+      "add": "Add one-time code",
+      "replace": "Replace one-time code",
+      "remove": "Remove one-time code",
+      "removeTitle": "Remove One-Time Code",
+      "removeDesc": "The secret is deleted from the server when you save. To set up the code again, a new secret from the service is required.",
+      "removePending": "The one-time code will be removed when you save.",
+      "keep": "Keep one-time code",
+      "discard": "Discard changes",
+      "storedSummary": "{{algorithm}} · {{digits}} digits · every {{period}} s",
+      "unknownAlgorithm": "unknown algorithm",
+      "invalidNotice": "The stored secret does not produce a code. Replace it to repair the entry.",
+      "nonConformingNotice": "The stored settings are outside the accepted range (6 to 8 digits, 15 to 120 seconds). Saving forces them into range.",
+      "paste": "Setup link or secret",
+      "pastePlaceholder": "otpauth://totp/… or the secret",
+      "pasteHint": "Paste the otpauth:// link from the service, or its secret. QR codes cannot be scanned here yet.",
+      "pasteInvalid": "The pasted link could not be read. Only otpauth:// links for time-based codes are supported.",
+      "filledFrom": "Filled from the link for {{source}}.",
+      "filledFromLink": "Filled from the pasted link.",
+      "secret": "Secret",
+      "secretPlaceholderNew": "Base32 secret from the service",
+      "secretPlaceholderKeep": "Leave empty to keep the current secret",
+      "showSecret": "Show secret",
+      "hideSecret": "Hide secret",
+      "algorithm": "Algorithm",
+      "digits": "Digits",
+      "period": "Period (seconds)",
+      "errors": {
+        "secret": "The secret must be 16 to 128 Base32 characters (A–Z, 2–7).",
+        "storedSecret": "The stored secret does not produce a code. Enter a new secret to replace it.",
+        "algorithm": "The algorithm must be SHA1, SHA256 or SHA512.",
+        "digits": "A one-time code has 6 to 8 digits.",
+        "period": "The period must be 15 to 120 seconds.",
+        "shape": "The one-time code settings were not accepted. Reload the entry and try again.",
+        "entryType": "This entry type cannot carry a one-time code.",
+        "readRequired": "You need read permission on this entry to change its one-time code."
+      }
+    },
+    "icon": {
+      "title": "Icon",
+      "change": "Change icon",
+      "done": "Done",
+      "undo": "Undo icon change",
+      "descDefault": "Default icon of the entry type",
+      "descStandard": "Standard icon {{number}}",
+      "descCustom": "Database icon: {{name}}",
+      "descMissing": "The assigned database icon is no longer available",
+      "storedAs": "Another icon already uses this name, so the new icon was stored as \"{{name}}\".",
+      "tabStandard": "Standard",
+      "tabDatabase": "This database",
+      "tabUpload": "Upload",
+      "defaultForType": "Default for type",
+      "standardGroup": "Standard icons",
+      "standardIcon": "Standard icon {{number}}",
+      "databaseGroup": "Icons of this database",
+      "filter": "Filter by name",
+      "noMatch": "No icon matches the filter.",
+      "listLoading": "Loading icons...",
+      "listFailed": "The icons of this database could not be loaded.",
+      "listEmpty": "This database has no icons yet.",
+      "listEmptyUpload": "This database has no icons yet. Upload an image to add the first one.",
+      "chooseFile": "Choose image...",
+      "chooseAnother": "Choose another image",
+      "discard": "Discard image",
+      "preview": "Preview of the new icon",
+      "name": "Icon name",
+      "nameHint": "The name identifies the icon within this database.",
+      "upload": "Upload and use",
+      "uploading": "Uploading...",
+      "uploadHint": "PNG, JPEG, GIF, WebP or BMP. The image is scaled to 64 × 64 pixels and stored in the database, where everyone who uses this database can see it.",
+      "errors": {
+        "fileType": "This file type is not supported. Choose a PNG, JPEG, GIF, WebP or BMP image.",
+        "fileTooLarge": "The file is too large (at most {{max}}). Choose a smaller image.",
+        "decode": "The image could not be read. Choose another file.",
+        "unsupported": "This browser cannot prepare the image. Try a current browser.",
+        "encodedTooLarge": "Even at 64 × 64 pixels the image is larger than {{max}}. Choose a simpler image.",
+        "nameEmpty": "Enter a name for the icon.",
+        "nameTooLong": "The name may have at most 100 characters.",
+        "nameTooManyBytes": "The name is too long for the server. Shorten it.",
+        "nameForbidden": "The name contains characters that are not allowed (control characters).",
+        "nameRefused": "The server did not accept the icon name. Try a shorter, simpler name.",
+        "image": "The server could not use this image. Choose another image.",
+        "tooLarge": "The server refused the image as too large. Choose a simpler image.",
+        "quota": "This database cannot hold any more icons. Use one of the existing icons.",
+        "readOnly": "Icons cannot be uploaded here: the server is a read-only mirror, or you are not allowed to upload.",
+        "gone": "The selected icon no longer exists in this database. Choose another icon.",
+        "tooLargeOrConnection": "The server did not answer the upload. The image may be too large, or the connection was lost. Try again, or choose a simpler image.",
+        "uploadFailed": "The icon could not be uploaded. Please try again.",
+        "uploadAnswer": "The icon was stored, but the server's answer could not be used. Reopen the icon list and pick it there.",
+        "pendingUpload": "You have chosen an image that is not uploaded yet. Upload it or discard it, then save."
+      }
+    }
   },
   "folderForm": {
     "createTitle": "New Folder",
@@ -290,8 +426,14 @@
   "confirm": {
     "deleteEntryTitle": "Delete Entry",
     "deleteEntryDesc": "Are you sure you want to delete this entry? This action cannot be undone.",
+    "deleteEntryDescBin": "Are you sure you want to delete this entry? It is moved to the server's recycle bin, from where it can be restored in the Windows client.",
     "deleteFolderTitle": "Delete Folder",
-    "deleteFolderDesc": "Are you sure you want to delete this folder and all its contents? This action cannot be undone."
+    "deleteFolderDesc": "Are you sure you want to delete this folder and all its contents? This action cannot be undone.",
+    "deleteFolderDescBin": "Are you sure you want to delete this folder and all its contents? They are moved to the server's recycle bin, from where they can be restored in the Windows client.",
+    "purgeItemTitle": "Delete for good?",
+    "purgeItemDesc": "\"{{name}}\" will be deleted for good. This cannot be undone.",
+    "emptyRecycleBinTitle": "Empty the recycle bin?",
+    "emptyRecycleBinDesc": "Everything in the recycle bin that you may delete will be deleted for good. This cannot be undone."
   },
   "folderPicker": {
     "title": "Select Folder",
@@ -347,7 +489,14 @@
     "fileTooLargeTitle": "File too large",
     "folderGone": "This folder no longer exists.",
     "dismiss": "Dismiss notification",
-    "regionLabel": "Notifications"
+    "regionLabel": "Notifications",
+    "itemRestored": "Item restored",
+    "itemRestoreFailed": "Item could not be restored",
+    "itemPurged": "Item deleted for good",
+    "itemPurgeFailed": "Item could not be deleted",
+    "recycleBinEmptied": "Recycle bin emptied",
+    "recycleBinPartlyEmptied": "Items you may not delete are still in the recycle bin",
+    "recycleBinEmptyFailed": "Recycle bin could not be emptied"
   },
   "upload": {
     "title": "Uploading document",
@@ -356,6 +505,7 @@
   },
   "errors": {
     "network": "Could not reach the server. Check your network connection — and, if the server uses a private TLS certificate, that the CA is trusted on this device.",
+    "uploadInterrupted": "The upload was interrupted before the server answered. Check your network connection and try again.",
     "sessionExpired": "Your session has expired. Please sign in again.",
     "permissionDenied": "You don't have permission to perform this action. Contact your administrator if you think this is wrong.",
     "notFound": "The item could not be found. It may have been deleted or moved by someone else.",
@@ -366,5 +516,39 @@
     "boundaryTitle": "Something went wrong",
     "searchFailed": "Search failed. Please try again.",
     "loadDatabases": "Could not load your databases. Please try again."
+  },
+  "recycleBin": {
+    "title": "Recycle bin",
+    "itemCount_one": "{{count}} item",
+    "itemCount_other": "{{count}} items",
+    "empty": "Empty recycle bin",
+    "emptyState": "The recycle bin is empty",
+    "emptyStateHint": "Entries and folders you delete are kept here so you can put them back. The bin holds a limited number and drops the oldest first.",
+    "keeps": "keeps up to {{max}}",
+    "restore": "Restore",
+    "restoreItem": "Restore {{name}}",
+    "purge": "Delete for good",
+    "purgeItem": "Delete {{name}} for good",
+    "folderWithContents": "Folder, with everything in it",
+    "deletedBy": "deleted by {{user}}",
+    "deletedByYou": "deleted by you",
+    "loadFailed": "The recycle bin could not be loaded.",
+    "truncatedNotice": "Showing the first {{count}} items of the recycle bin."
+  },
+  "fileEntry": {
+    "downloadWarningTitle": "Download Confidential File",
+    "downloadWarningDesc": "This file will be saved outside your Password Depot database. Store it securely and delete it from your device when you no longer need it.",
+    "certificateEditHint": "Save the entry, then upload the public certificate and private key separately from its details. Certificate details are read-only.",
+    "references": "File references",
+    "referencesHint": "These are references to files on another computer. The web client can edit the references, but cannot open, upload, download, encrypt or decrypt those files.",
+    "path": "Folder",
+    "addReference": "Add reference",
+    "removeReference": "Remove reference",
+    "publicKey": "Public certificate",
+    "privateKey": "Private key",
+    "noAttachment": "No file attached.",
+    "downloadPart": "Download {{part}}",
+    "uploadPart": "Upload {{part}}",
+    "replacePart": "Replace {{part}}"
   }
 }

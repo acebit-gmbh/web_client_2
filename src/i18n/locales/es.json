@@ -38,6 +38,8 @@
     "invalidCredentials": "Nombre de usuario o contraseña no válidos",
     "tfaEmailSendFailed": "El servidor no puede enviar el correo electrónico de verificación en este momento. Póngase en contacto con su administrador.",
     "tfaEmailMissing": "Su cuenta no tiene una dirección de correo electrónico para la autenticación de dos factores. Póngase en contacto con su administrador.",
+    "alreadySignedIn": "Esta cuenta ya tiene una sesión iniciada en otro lugar y el servidor no permite un segundo inicio de sesión. Cierre primero esa sesión o póngase en contacto con su administrador.",
+    "signInMethodOff": "Este método de inicio de sesión está desactivado en el servidor. Use otro método de inicio de sesión o póngase en contacto con su administrador.",
     "passkeyCancel": "La autenticación con passkey se ha cancelado",
     "passkeyError": "Error de autenticación con passkey",
     "options": "Opciones"
@@ -69,6 +71,8 @@
     "expired": "caducado",
     "comments": "Comentarios",
     "customFields": "Campos personalizados",
+    "customFieldTrue": "Sí",
+    "customFieldFalse": "No",
     "cardNumber": "Número de tarjeta",
     "cardHolder": "Titular de la tarjeta",
     "validThru": "Válida hasta",
@@ -126,7 +130,31 @@
     "keyPass": "Frase de contraseña de la clave",
     "revealPassword": "Mostrar valor",
     "hidePassword": "Ocultar valor",
-    "detailsTitle": "Detalles de la entrada"
+    "detailsTitle": "Detalles de la entrada",
+    "oneTimeCode": {
+      "label": "Código de un solo uso",
+      "show": "Mostrar código",
+      "hide": "Ocultar código",
+      "hasCode": "Tiene un código de un solo uso",
+      "secondsLeft": "quedan {{seconds}} s",
+      "notAvailable": "El código de un solo uso no está disponible para usted.",
+      "none": "Esta entrada no tiene código de un solo uso.",
+      "unsupported": "Los códigos de un solo uso no están disponibles para este tipo de entrada.",
+      "loadFailed": "No se pudo cargar el código de un solo uso."
+    },
+    "conditionalAccess": {
+      "title": "Advertencia",
+      "agree": "Acepto",
+      "continue": "Continuar"
+    },
+    "unsupportedType": "Este tipo de entrada no es compatible con el cliente web.",
+    "certificate": {
+      "subject": "Sujeto",
+      "issuer": "Emisor",
+      "validFrom": "Válido desde",
+      "validTo": "Válido hasta",
+      "thumbprint": "Huella digital"
+    }
   },
   "document": {
     "downloadWarningTitle": "Descargar documento confidencial",
@@ -138,14 +166,17 @@
     "protected": "Protegido",
     "label": "Segunda contraseña",
     "unlock": "Desbloquear",
-    "wrongPassword": "Segunda contraseña incorrecta"
+    "wrongPassword": "Segunda contraseña incorrecta",
+    "cannotOpen": "Esta entrada está protegida por una segunda contraseña y no se puede abrir en el cliente web.",
+    "readOnly": "Esta entrada está protegida por una segunda contraseña y no se puede modificar en el cliente web."
   },
   "sidebar": {
     "folders": "Carpetas",
     "root": "Raíz",
     "treeLabel": "Navegación por carpetas",
     "expand": "Expandir carpeta",
-    "collapse": "Contraer carpeta"
+    "collapse": "Contraer carpeta",
+    "recycleBin": "Papelera de reciclaje"
   },
   "database": {
     "select": "Seleccionar base de datos",
@@ -194,6 +225,10 @@
     "passwordMismatch": "Las contraseñas nuevas no coinciden",
     "passwordChanged": "Contraseña cambiada correctamente"
   },
+  "passwordGate": {
+    "title": "Cambie su contraseña",
+    "description": "Debe cambiar su contraseña antes de poder abrir sus bases de datos."
+  },
   "passkey": {
     "title": "Passkeys",
     "description": "Inicie sesión sin contraseña mediante biometría o una llave de seguridad",
@@ -229,7 +264,12 @@
     "url": "URL",
     "updated": "Actualizado",
     "high": "Alta",
-    "openUrl": "Abrir URL en una pestaña nueva"
+    "openUrl": "Abrir URL en una pestaña nueva",
+    "folderContents": "{{entries}} · {{folders}}",
+    "folderEntries_one": "{{count}} entrada",
+    "folderEntries_other": "{{count}} entradas",
+    "folderFolders_one": "{{count}} carpeta",
+    "folderFolders_other": "{{count}} carpetas"
   },
   "status": {
     "sessionActive": "Sesión activa",
@@ -260,7 +300,9 @@
     "teamviewer": "TeamViewer",
     "passkey": "Passkey",
     "custom": "Personalizado",
-    "folder": "Carpeta"
+    "folder": "Carpeta",
+    "encrypted_file": "Archivo cifrado",
+    "certificate": "Certificado"
   },
   "entryForm": {
     "createTitle": "Nueva entrada",
@@ -270,12 +312,106 @@
     "generate": "Generar",
     "create": "Crear",
     "tagsPlaceholder": "etiqueta1, etiqueta2, etiqueta3",
-    "invalidValidThru": "«Válida hasta» debe tener el formato MM/AAAA (p. ej., 08/2028).",
+    "categoryPlaceholder": "Banca, Internet, ...",
+    "invalidValidThru": "«Válida hasta» debe tener el formato MM/AAAA, con un año de {{first}} a {{last}} (p. ej., 08/2028).",
     "expiresFromValidThru": "Se establece automáticamente a partir de «Válida hasta» en las tarjetas de crédito.",
     "linkedNotice": "El usuario y la contraseña de esta entrada están vinculados a otra entrada y no se pueden editar aquí.",
     "importanceLow": "Baja",
     "importanceNormal": "Normal",
-    "importanceHigh": "Alta"
+    "importanceHigh": "Alta",
+    "oneTimeCode": {
+      "title": "Código de un solo uso",
+      "add": "Añadir código de un solo uso",
+      "replace": "Sustituir código de un solo uso",
+      "remove": "Eliminar código de un solo uso",
+      "removeTitle": "Eliminar código de un solo uso",
+      "removeDesc": "El secreto se elimina del servidor al guardar. Para configurar el código de nuevo se necesita un secreto nuevo del servicio.",
+      "removePending": "El código de un solo uso se eliminará al guardar.",
+      "keep": "Conservar el código de un solo uso",
+      "discard": "Descartar cambios",
+      "storedSummary": "{{algorithm}} · {{digits}} dígitos · cada {{period}} s",
+      "unknownAlgorithm": "algoritmo desconocido",
+      "invalidNotice": "El secreto guardado no genera ningún código. Sustitúyalo para reparar la entrada.",
+      "nonConformingNotice": "La configuración guardada está fuera del rango aceptado (6 a 8 dígitos, 15 a 120 segundos). Al guardar se ajustará al rango.",
+      "paste": "Enlace de configuración o secreto",
+      "pastePlaceholder": "otpauth://totp/… o el secreto",
+      "pasteHint": "Pegue el enlace otpauth:// del servicio o su secreto. Aquí todavía no se pueden escanear códigos QR.",
+      "pasteInvalid": "No se pudo leer el enlace pegado. Solo se admiten enlaces otpauth:// para códigos basados en tiempo.",
+      "filledFrom": "Rellenado a partir del enlace de {{source}}.",
+      "filledFromLink": "Rellenado a partir del enlace pegado.",
+      "secret": "Secreto",
+      "secretPlaceholderNew": "Secreto Base32 del servicio",
+      "secretPlaceholderKeep": "Dejar vacío para conservar el secreto actual",
+      "showSecret": "Mostrar secreto",
+      "hideSecret": "Ocultar secreto",
+      "algorithm": "Algoritmo",
+      "digits": "Dígitos",
+      "period": "Periodo (segundos)",
+      "errors": {
+        "secret": "El secreto debe tener entre 16 y 128 caracteres Base32 (A–Z, 2–7).",
+        "storedSecret": "El secreto guardado no genera ningún código. Introduzca un secreto nuevo para sustituirlo.",
+        "algorithm": "El algoritmo debe ser SHA1, SHA256 o SHA512.",
+        "digits": "Un código de un solo uso tiene de 6 a 8 dígitos.",
+        "period": "El periodo debe estar entre 15 y 120 segundos.",
+        "shape": "No se aceptó la configuración del código de un solo uso. Vuelva a cargar la entrada e inténtelo de nuevo.",
+        "entryType": "Este tipo de entrada no puede tener un código de un solo uso.",
+        "readRequired": "Necesita permiso de lectura sobre esta entrada para cambiar su código de un solo uso."
+      }
+    },
+    "icon": {
+      "title": "Icono",
+      "change": "Cambiar icono",
+      "done": "Listo",
+      "undo": "Deshacer el cambio de icono",
+      "descDefault": "Icono predeterminado del tipo de entrada",
+      "descStandard": "Icono estándar {{number}}",
+      "descCustom": "Icono de la base de datos: {{name}}",
+      "descMissing": "El icono de base de datos asignado ya no está disponible",
+      "storedAs": "Otro icono ya usa este nombre, por lo que el nuevo icono se guardó como «{{name}}».",
+      "tabStandard": "Estándar",
+      "tabDatabase": "Esta base de datos",
+      "tabUpload": "Subir",
+      "defaultForType": "Predeterminado del tipo",
+      "standardGroup": "Iconos estándar",
+      "standardIcon": "Icono estándar {{number}}",
+      "databaseGroup": "Iconos de esta base de datos",
+      "filter": "Filtrar por nombre",
+      "noMatch": "Ningún icono coincide con el filtro.",
+      "listLoading": "Cargando iconos...",
+      "listFailed": "No se pudieron cargar los iconos de esta base de datos.",
+      "listEmpty": "Esta base de datos aún no tiene iconos.",
+      "listEmptyUpload": "Esta base de datos aún no tiene iconos. Suba una imagen para añadir el primero.",
+      "chooseFile": "Elegir imagen...",
+      "chooseAnother": "Elegir otra imagen",
+      "discard": "Descartar imagen",
+      "preview": "Vista previa del nuevo icono",
+      "name": "Nombre del icono",
+      "nameHint": "El nombre identifica el icono dentro de esta base de datos.",
+      "upload": "Subir y usar",
+      "uploading": "Subiendo...",
+      "uploadHint": "PNG, JPEG, GIF, WebP o BMP. La imagen se escala a 64 × 64 píxeles y se guarda en la base de datos, donde pueden verla todos los usuarios de esta base de datos.",
+      "errors": {
+        "fileType": "Este tipo de archivo no es compatible. Elija una imagen PNG, JPEG, GIF, WebP o BMP.",
+        "fileTooLarge": "El archivo es demasiado grande ({{max}} como máximo). Elija una imagen más pequeña.",
+        "decode": "No se pudo leer la imagen. Elija otro archivo.",
+        "unsupported": "Este navegador no puede preparar la imagen. Use un navegador actual.",
+        "encodedTooLarge": "Incluso a 64 × 64 píxeles, la imagen supera {{max}}. Elija una imagen más sencilla.",
+        "nameEmpty": "Introduzca un nombre para el icono.",
+        "nameTooLong": "El nombre puede tener 100 caracteres como máximo.",
+        "nameTooManyBytes": "El nombre es demasiado largo para el servidor. Acórtelo.",
+        "nameForbidden": "El nombre contiene caracteres no permitidos (caracteres de control).",
+        "nameRefused": "El servidor no aceptó el nombre del icono. Pruebe con un nombre más corto y sencillo.",
+        "image": "El servidor no pudo usar esta imagen. Elija otra imagen.",
+        "tooLarge": "El servidor rechazó la imagen por ser demasiado grande. Elija una imagen más sencilla.",
+        "quota": "Esta base de datos no admite más iconos. Use uno de los iconos existentes.",
+        "readOnly": "Aquí no se pueden subir iconos: el servidor es un espejo de solo lectura, o usted no tiene permiso para subir.",
+        "gone": "El icono seleccionado ya no existe en esta base de datos. Elija otro icono.",
+        "tooLargeOrConnection": "El servidor no respondió a la subida. Puede que la imagen sea demasiado grande o que se haya perdido la conexión. Inténtelo de nuevo o elija una imagen más sencilla.",
+        "uploadFailed": "No se pudo subir el icono. Inténtelo de nuevo.",
+        "uploadAnswer": "El icono se guardó, pero no se pudo utilizar la respuesta del servidor. Vuelva a abrir la lista de iconos y selecciónelo allí.",
+        "pendingUpload": "Ha elegido una imagen que aún no se ha subido. Súbala o descártela y, después, guarde."
+      }
+    }
   },
   "folderForm": {
     "createTitle": "Nueva carpeta",
@@ -290,8 +426,14 @@
   "confirm": {
     "deleteEntryTitle": "Eliminar entrada",
     "deleteEntryDesc": "¿Seguro que desea eliminar esta entrada? Esta acción no se puede deshacer.",
+    "deleteEntryDescBin": "¿Seguro que desea eliminar esta entrada? Se moverá a la papelera de reciclaje del servidor, desde donde se puede restaurar en el cliente de Windows.",
     "deleteFolderTitle": "Eliminar carpeta",
-    "deleteFolderDesc": "¿Seguro que desea eliminar esta carpeta y todo su contenido? Esta acción no se puede deshacer."
+    "deleteFolderDesc": "¿Seguro que desea eliminar esta carpeta y todo su contenido? Esta acción no se puede deshacer.",
+    "deleteFolderDescBin": "¿Seguro que desea eliminar esta carpeta y todo su contenido? Se moverán a la papelera de reciclaje del servidor, desde donde se pueden restaurar en el cliente de Windows.",
+    "purgeItemTitle": "¿Eliminar definitivamente?",
+    "purgeItemDesc": "«{{name}}» se eliminará definitivamente. Esta acción no se puede deshacer.",
+    "emptyRecycleBinTitle": "¿Vaciar la papelera?",
+    "emptyRecycleBinDesc": "Todo lo que haya en la papelera y pueda eliminar se eliminará definitivamente. Esta acción no se puede deshacer."
   },
   "folderPicker": {
     "title": "Seleccionar carpeta",
@@ -347,7 +489,14 @@
     "fileTooLargeTitle": "Archivo demasiado grande",
     "folderGone": "Esta carpeta ya no existe.",
     "dismiss": "Descartar notificación",
-    "regionLabel": "Notificaciones"
+    "regionLabel": "Notificaciones",
+    "itemRestored": "Elemento restaurado",
+    "itemRestoreFailed": "No se ha podido restaurar el elemento",
+    "itemPurged": "Elemento eliminado definitivamente",
+    "itemPurgeFailed": "No se ha podido eliminar el elemento",
+    "recycleBinEmptied": "Papelera vaciada",
+    "recycleBinPartlyEmptied": "Los elementos que no puede eliminar siguen en la papelera",
+    "recycleBinEmptyFailed": "No se ha podido vaciar la papelera"
   },
   "upload": {
     "title": "Subiendo documento",
@@ -356,6 +505,7 @@
   },
   "errors": {
     "network": "No se pudo acceder al servidor. Compruebe su conexión de red y, si el servidor utiliza un certificado TLS privado, que el certificado de la CA sea de confianza en este dispositivo.",
+    "uploadInterrupted": "La subida se interrumpió antes de que el servidor respondiera. Compruebe su conexión de red e inténtelo de nuevo.",
     "sessionExpired": "Su sesión ha caducado. Vuelva a iniciar sesión.",
     "permissionDenied": "No tiene permiso para realizar esta acción. Póngase en contacto con su administrador si cree que se trata de un error.",
     "notFound": "No se encontró el elemento. Puede que otra persona lo haya eliminado o movido.",
@@ -366,5 +516,39 @@
     "boundaryTitle": "Algo ha salido mal",
     "searchFailed": "Error en la búsqueda. Inténtelo de nuevo.",
     "loadDatabases": "No se pudieron cargar sus bases de datos. Inténtelo de nuevo."
+  },
+  "recycleBin": {
+    "title": "Papelera de reciclaje",
+    "itemCount_one": "{{count}} elemento",
+    "itemCount_other": "{{count}} elementos",
+    "empty": "Vaciar la papelera",
+    "emptyState": "La papelera está vacía",
+    "emptyStateHint": "Las entradas y carpetas que elimine se guardan aquí para que pueda restaurarlas. La papelera tiene una capacidad limitada y elimina primero las más antiguas.",
+    "keeps": "guarda hasta {{max}}",
+    "restore": "Restaurar",
+    "restoreItem": "Restaurar {{name}}",
+    "purge": "Eliminar definitivamente",
+    "purgeItem": "Eliminar {{name}} definitivamente",
+    "folderWithContents": "Carpeta, con todo su contenido",
+    "deletedBy": "eliminado por {{user}}",
+    "deletedByYou": "eliminado por usted",
+    "loadFailed": "No se ha podido cargar la papelera.",
+    "truncatedNotice": "Se muestran los primeros {{count}} elementos de la papelera."
+  },
+  "fileEntry": {
+    "downloadWarningTitle": "Descargar archivo confidencial",
+    "downloadWarningDesc": "Este archivo se guardará fuera de su base de datos de Password Depot. Guárdelo en un lugar seguro y elimínelo de su dispositivo cuando ya no lo necesite.",
+    "certificateEditHint": "Guarde la entrada y después cargue el certificado público y la clave privada por separado desde sus detalles. Los detalles del certificado son de solo lectura.",
+    "references": "Referencias a archivos",
+    "referencesHint": "Estas son referencias a archivos en otro equipo. El cliente web puede editar las referencias, pero no puede abrir, cargar, descargar, cifrar ni descifrar esos archivos.",
+    "path": "Carpeta",
+    "addReference": "Añadir referencia",
+    "removeReference": "Eliminar referencia",
+    "publicKey": "Certificado público",
+    "privateKey": "Clave privada",
+    "noAttachment": "No hay ningún archivo adjunto.",
+    "downloadPart": "Descargar {{part}}",
+    "uploadPart": "Cargar {{part}}",
+    "replacePart": "Reemplazar {{part}}"
   }
 }

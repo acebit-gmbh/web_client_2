@@ -38,6 +38,8 @@
     "invalidCredentials": "Ongeldige gebruikersnaam of ongeldig wachtwoord",
     "tfaEmailSendFailed": "De server kan de verificatie-e-mail momenteel niet verzenden. Neem contact op met uw beheerder.",
     "tfaEmailMissing": "Voor uw account is geen e-mailadres ingesteld voor tweefactorauthenticatie. Neem contact op met uw beheerder.",
+    "alreadySignedIn": "Dit account is al ergens anders aangemeld en de server staat geen tweede aanmelding toe. Meld u daar eerst af of neem contact op met uw beheerder.",
+    "signInMethodOff": "Deze aanmeldmethode is op de server uitgeschakeld. Gebruik een andere aanmeldmethode of neem contact op met uw beheerder.",
     "passkeyCancel": "Passkey-verificatie is geannuleerd",
     "passkeyError": "Passkey-verificatie is mislukt",
     "options": "Opties"
@@ -69,6 +71,8 @@
     "expired": "verlopen",
     "comments": "Opmerkingen",
     "customFields": "Aangepaste velden",
+    "customFieldTrue": "Ja",
+    "customFieldFalse": "Nee",
     "cardNumber": "Kaartnummer",
     "cardHolder": "Kaarthouder",
     "validThru": "Geldig tot",
@@ -126,7 +130,31 @@
     "keyPass": "Wachtwoordzin van de sleutel",
     "revealPassword": "Waarde tonen",
     "hidePassword": "Waarde verbergen",
-    "detailsTitle": "Itemdetails"
+    "detailsTitle": "Itemdetails",
+    "oneTimeCode": {
+      "label": "Eenmalige code",
+      "show": "Code tonen",
+      "hide": "Code verbergen",
+      "hasCode": "Heeft een eenmalige code",
+      "secondsLeft": "nog {{seconds}} s",
+      "notAvailable": "De eenmalige code is niet voor u beschikbaar.",
+      "none": "Dit item heeft geen eenmalige code.",
+      "unsupported": "Eenmalige codes zijn niet beschikbaar voor dit itemtype.",
+      "loadFailed": "De eenmalige code kon niet worden geladen."
+    },
+    "conditionalAccess": {
+      "title": "Waarschuwing",
+      "agree": "Ik ga akkoord",
+      "continue": "Doorgaan"
+    },
+    "unsupportedType": "Dit type item wordt niet ondersteund in de webclient.",
+    "certificate": {
+      "subject": "Onderwerp",
+      "issuer": "Uitgever",
+      "validFrom": "Geldig vanaf",
+      "validTo": "Geldig tot",
+      "thumbprint": "Vingerafdruk"
+    }
   },
   "document": {
     "downloadWarningTitle": "Vertrouwelijk document downloaden",
@@ -138,14 +166,17 @@
     "protected": "Beveiligd",
     "label": "Tweede wachtwoord",
     "unlock": "Ontgrendelen",
-    "wrongPassword": "Onjuist tweede wachtwoord"
+    "wrongPassword": "Onjuist tweede wachtwoord",
+    "cannotOpen": "Dit item is beveiligd met een tweede wachtwoord en kan niet in de webclient worden geopend.",
+    "readOnly": "Dit item is beveiligd met een tweede wachtwoord en kan niet in de webclient worden gewijzigd."
   },
   "sidebar": {
     "folders": "Mappen",
     "root": "Hoofdmap",
     "treeLabel": "Mapnavigatie",
     "expand": "Map uitvouwen",
-    "collapse": "Map samenvouwen"
+    "collapse": "Map samenvouwen",
+    "recycleBin": "Prullenbak"
   },
   "database": {
     "select": "Database selecteren",
@@ -194,6 +225,10 @@
     "passwordMismatch": "Nieuwe wachtwoorden komen niet overeen",
     "passwordChanged": "Wachtwoord is gewijzigd"
   },
+  "passwordGate": {
+    "title": "Wijzig uw wachtwoord",
+    "description": "Uw wachtwoord moet worden gewijzigd voordat u uw databases kunt openen."
+  },
   "passkey": {
     "title": "Passkeys",
     "description": "Meld u aan zonder wachtwoord met biometrie of een beveiligingssleutel",
@@ -229,7 +264,12 @@
     "url": "URL",
     "updated": "Bijgewerkt",
     "high": "Hoog",
-    "openUrl": "URL in nieuw tabblad openen"
+    "openUrl": "URL in nieuw tabblad openen",
+    "folderContents": "{{entries}} · {{folders}}",
+    "folderEntries_one": "{{count}} item",
+    "folderEntries_other": "{{count}} items",
+    "folderFolders_one": "{{count}} map",
+    "folderFolders_other": "{{count}} mappen"
   },
   "status": {
     "sessionActive": "Sessie actief",
@@ -260,7 +300,9 @@
     "teamviewer": "TeamViewer",
     "passkey": "Passkey",
     "custom": "Aangepast",
-    "folder": "Map"
+    "folder": "Map",
+    "encrypted_file": "Versleuteld bestand",
+    "certificate": "Certificaat"
   },
   "entryForm": {
     "createTitle": "Nieuw item",
@@ -270,12 +312,106 @@
     "generate": "Genereren",
     "create": "Aanmaken",
     "tagsPlaceholder": "tag1, tag2, tag3",
-    "invalidValidThru": "'Geldig tot' moet de notatie MM/JJJJ hebben (bijv. 08/2028).",
+    "categoryPlaceholder": "Bankieren, Internet, ...",
+    "invalidValidThru": "'Geldig tot' moet de notatie MM/JJJJ hebben, met een jaar van {{first}} tot en met {{last}} (bijv. 08/2028).",
     "expiresFromValidThru": "Wordt bij creditcards automatisch ingesteld op basis van 'Geldig tot'.",
     "linkedNotice": "De login en het wachtwoord van dit item zijn gekoppeld aan een ander item en kunnen hier niet worden bewerkt.",
     "importanceLow": "Laag",
     "importanceNormal": "Normaal",
-    "importanceHigh": "Hoog"
+    "importanceHigh": "Hoog",
+    "oneTimeCode": {
+      "title": "Eenmalige code",
+      "add": "Eenmalige code toevoegen",
+      "replace": "Eenmalige code vervangen",
+      "remove": "Eenmalige code verwijderen",
+      "removeTitle": "Eenmalige code verwijderen",
+      "removeDesc": "Het geheim wordt bij het opslaan van de server verwijderd. Om de code opnieuw in te stellen is een nieuw geheim van de dienst nodig.",
+      "removePending": "De eenmalige code wordt bij het opslaan verwijderd.",
+      "keep": "Eenmalige code behouden",
+      "discard": "Wijzigingen verwerpen",
+      "storedSummary": "{{algorithm}} · {{digits}} cijfers · elke {{period}} s",
+      "unknownAlgorithm": "onbekend algoritme",
+      "invalidNotice": "Het opgeslagen geheim levert geen code op. Vervang het om het item te herstellen.",
+      "nonConformingNotice": "De opgeslagen instellingen vallen buiten het toegestane bereik (6 tot 8 cijfers, 15 tot 120 seconden). Bij het opslaan worden ze binnen het bereik gebracht.",
+      "paste": "Instellingslink of geheim",
+      "pastePlaceholder": "otpauth://totp/… of het geheim",
+      "pasteHint": "Plak de otpauth://-link van de dienst of het geheim ervan. QR-codes kunnen hier nog niet worden gescand.",
+      "pasteInvalid": "De geplakte link kon niet worden gelezen. Alleen otpauth://-links voor tijdgebaseerde codes worden ondersteund.",
+      "filledFrom": "Overgenomen uit de link voor {{source}}.",
+      "filledFromLink": "Overgenomen uit de geplakte link.",
+      "secret": "Geheim",
+      "secretPlaceholderNew": "Base32-geheim van de dienst",
+      "secretPlaceholderKeep": "Leeg laten om het huidige geheim te behouden",
+      "showSecret": "Geheim tonen",
+      "hideSecret": "Geheim verbergen",
+      "algorithm": "Algoritme",
+      "digits": "Cijfers",
+      "period": "Interval (seconden)",
+      "errors": {
+        "secret": "Het geheim moet uit 16 tot 128 Base32-tekens (A–Z, 2–7) bestaan.",
+        "storedSecret": "Het opgeslagen geheim levert geen code op. Voer een nieuw geheim in om het te vervangen.",
+        "algorithm": "Het algoritme moet SHA1, SHA256 of SHA512 zijn.",
+        "digits": "Een eenmalige code heeft 6 tot 8 cijfers.",
+        "period": "Het interval moet tussen 15 en 120 seconden liggen.",
+        "shape": "De instellingen van de eenmalige code zijn niet geaccepteerd. Laad het item opnieuw en probeer het nog eens.",
+        "entryType": "Dit itemtype kan geen eenmalige code bevatten.",
+        "readRequired": "U hebt leesrechten op dit item nodig om de eenmalige code te wijzigen."
+      }
+    },
+    "icon": {
+      "title": "Pictogram",
+      "change": "Pictogram wijzigen",
+      "done": "Gereed",
+      "undo": "Pictogramwijziging ongedaan maken",
+      "descDefault": "Standaardpictogram van het itemtype",
+      "descStandard": "Standaardpictogram {{number}}",
+      "descCustom": "Databasepictogram: {{name}}",
+      "descMissing": "Het toegewezen databasepictogram is niet meer beschikbaar",
+      "storedAs": "Een ander pictogram gebruikt deze naam al; het nieuwe pictogram is daarom opgeslagen als \"{{name}}\".",
+      "tabStandard": "Standaard",
+      "tabDatabase": "Deze database",
+      "tabUpload": "Uploaden",
+      "defaultForType": "Standaard voor het type",
+      "standardGroup": "Standaardpictogrammen",
+      "standardIcon": "Standaardpictogram {{number}}",
+      "databaseGroup": "Pictogrammen van deze database",
+      "filter": "Filteren op naam",
+      "noMatch": "Geen pictogram komt overeen met het filter.",
+      "listLoading": "Pictogrammen laden...",
+      "listFailed": "De pictogrammen van deze database konden niet worden geladen.",
+      "listEmpty": "Deze database bevat nog geen pictogrammen.",
+      "listEmptyUpload": "Deze database bevat nog geen pictogrammen. Upload een afbeelding om het eerste toe te voegen.",
+      "chooseFile": "Afbeelding kiezen...",
+      "chooseAnother": "Andere afbeelding kiezen",
+      "discard": "Afbeelding verwerpen",
+      "preview": "Voorbeeld van het nieuwe pictogram",
+      "name": "Naam van het pictogram",
+      "nameHint": "De naam identificeert het pictogram binnen deze database.",
+      "upload": "Uploaden en gebruiken",
+      "uploading": "Uploaden...",
+      "uploadHint": "PNG, JPEG, GIF, WebP of BMP. De afbeelding wordt geschaald naar 64 × 64 pixels en opgeslagen in de database, waar alle gebruikers van deze database haar kunnen zien.",
+      "errors": {
+        "fileType": "Dit bestandstype wordt niet ondersteund. Kies een PNG-, JPEG-, GIF-, WebP- of BMP-afbeelding.",
+        "fileTooLarge": "Het bestand is te groot (maximaal {{max}}). Kies een kleinere afbeelding.",
+        "decode": "De afbeelding kon niet worden gelezen. Kies een ander bestand.",
+        "unsupported": "Deze browser kan de afbeelding niet voorbereiden. Gebruik een actuele browser.",
+        "encodedTooLarge": "Zelfs met 64 × 64 pixels is de afbeelding groter dan {{max}}. Kies een eenvoudigere afbeelding.",
+        "nameEmpty": "Voer een naam in voor het pictogram.",
+        "nameTooLong": "De naam mag maximaal 100 tekens bevatten.",
+        "nameTooManyBytes": "De naam is te lang voor de server. Kort de naam in.",
+        "nameForbidden": "De naam bevat tekens die niet zijn toegestaan (stuurtekens).",
+        "nameRefused": "De server heeft de naam van het pictogram niet geaccepteerd. Probeer een kortere, eenvoudigere naam.",
+        "image": "De server kon deze afbeelding niet gebruiken. Kies een andere afbeelding.",
+        "tooLarge": "De server heeft de afbeelding geweigerd omdat deze te groot is. Kies een eenvoudigere afbeelding.",
+        "quota": "Deze database kan geen pictogrammen meer opnemen. Gebruik een van de bestaande pictogrammen.",
+        "readOnly": "Hier kunnen geen pictogrammen worden geüpload: de server is een alleen-lezen mirror, of u mag niet uploaden.",
+        "gone": "Het geselecteerde pictogram bestaat niet meer in deze database. Kies een ander pictogram.",
+        "tooLargeOrConnection": "De server heeft niet op de upload gereageerd. Mogelijk is de afbeelding te groot, of is de verbinding verbroken. Probeer het opnieuw of kies een eenvoudigere afbeelding.",
+        "uploadFailed": "Het pictogram kon niet worden geüpload. Probeer het opnieuw.",
+        "uploadAnswer": "Het pictogram is opgeslagen, maar het antwoord van de server kon niet worden gebruikt. Open de pictogramlijst opnieuw en kies het daar.",
+        "pendingUpload": "U hebt een afbeelding gekozen die nog niet is geüpload. Upload of verwerp de afbeelding en sla daarna op."
+      }
+    }
   },
   "folderForm": {
     "createTitle": "Nieuwe map",
@@ -290,8 +426,14 @@
   "confirm": {
     "deleteEntryTitle": "Item verwijderen",
     "deleteEntryDesc": "Weet u zeker dat u dit item wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.",
+    "deleteEntryDescBin": "Weet u zeker dat u dit item wilt verwijderen? Het wordt naar de prullenbak van de server verplaatst en kan daar in de Windows-client worden hersteld.",
     "deleteFolderTitle": "Map verwijderen",
-    "deleteFolderDesc": "Weet u zeker dat u deze map en de volledige inhoud wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt."
+    "deleteFolderDesc": "Weet u zeker dat u deze map en de volledige inhoud wilt verwijderen? Deze actie kan niet ongedaan worden gemaakt.",
+    "deleteFolderDescBin": "Weet u zeker dat u deze map en de volledige inhoud wilt verwijderen? Ze worden naar de prullenbak van de server verplaatst en kunnen daar in de Windows-client worden hersteld.",
+    "purgeItemTitle": "Definitief verwijderen?",
+    "purgeItemDesc": "‚{{name}}’ wordt definitief verwijderd. Dit kan niet ongedaan worden gemaakt.",
+    "emptyRecycleBinTitle": "Prullenbak legen?",
+    "emptyRecycleBinDesc": "Alles in de prullenbak dat u mag verwijderen wordt definitief verwijderd. Dit kan niet ongedaan worden gemaakt."
   },
   "folderPicker": {
     "title": "Map selecteren",
@@ -347,7 +489,14 @@
     "fileTooLargeTitle": "Bestand te groot",
     "folderGone": "Deze map bestaat niet meer.",
     "dismiss": "Melding sluiten",
-    "regionLabel": "Meldingen"
+    "regionLabel": "Meldingen",
+    "itemRestored": "Item hersteld",
+    "itemRestoreFailed": "Item kon niet worden hersteld",
+    "itemPurged": "Item definitief verwijderd",
+    "itemPurgeFailed": "Item kon niet worden verwijderd",
+    "recycleBinEmptied": "Prullenbak geleegd",
+    "recycleBinPartlyEmptied": "Items die u niet mag verwijderen staan nog in de prullenbak",
+    "recycleBinEmptyFailed": "Prullenbak kon niet worden geleegd"
   },
   "upload": {
     "title": "Document wordt geüpload",
@@ -356,6 +505,7 @@
   },
   "errors": {
     "network": "De server is niet bereikbaar. Controleer uw netwerkverbinding — en zorg er bij een privé-TLS-certificaat voor dat het CA-certificaat op dit apparaat wordt vertrouwd.",
+    "uploadInterrupted": "Het uploaden is onderbroken voordat de server antwoordde. Controleer uw netwerkverbinding en probeer het opnieuw.",
     "sessionExpired": "Uw sessie is verlopen. Meld u opnieuw aan.",
     "permissionDenied": "U hebt geen toestemming om deze actie uit te voeren. Neem contact op met uw beheerder als u denkt dat dit niet klopt.",
     "notFound": "Het item is niet gevonden. Mogelijk is het door iemand anders verwijderd of verplaatst.",
@@ -366,5 +516,39 @@
     "boundaryTitle": "Er is iets misgegaan",
     "searchFailed": "Zoeken is mislukt. Probeer het opnieuw.",
     "loadDatabases": "Uw databases konden niet worden geladen. Probeer het opnieuw."
+  },
+  "recycleBin": {
+    "title": "Prullenbak",
+    "itemCount_one": "{{count}} item",
+    "itemCount_other": "{{count}} items",
+    "empty": "Prullenbak legen",
+    "emptyState": "De prullenbak is leeg",
+    "emptyStateHint": "Items en mappen die u verwijdert blijven hier staan zodat u ze kunt herstellen. De prullenbak heeft een beperkte capaciteit en verwijdert eerst de oudste.",
+    "keeps": "bewaart maximaal {{max}}",
+    "restore": "Herstellen",
+    "restoreItem": "{{name}} herstellen",
+    "purge": "Definitief verwijderen",
+    "purgeItem": "{{name}} definitief verwijderen",
+    "folderWithContents": "Map, met de volledige inhoud",
+    "deletedBy": "verwijderd door {{user}}",
+    "deletedByYou": "door u verwijderd",
+    "loadFailed": "De prullenbak kon niet worden geladen.",
+    "truncatedNotice": "De eerste {{count}} items van de prullenbak worden weergegeven."
+  },
+  "fileEntry": {
+    "downloadWarningTitle": "Vertrouwelijk bestand downloaden",
+    "downloadWarningDesc": "Dit bestand wordt buiten uw Password Depot-database opgeslagen. Bewaar het veilig en verwijder het van uw apparaat wanneer u het niet meer nodig hebt.",
+    "certificateEditHint": "Sla het item op en upload daarna het openbare certificaat en de privésleutel afzonderlijk vanuit de details. Certificaatgegevens zijn alleen-lezen.",
+    "references": "Bestandsverwijzingen",
+    "referencesHint": "Dit zijn verwijzingen naar bestanden op een andere computer. De webclient kan de verwijzingen bewerken, maar kan die bestanden niet openen, uploaden, downloaden, versleutelen of ontsleutelen.",
+    "path": "Map",
+    "addReference": "Verwijzing toevoegen",
+    "removeReference": "Verwijzing verwijderen",
+    "publicKey": "Openbaar certificaat",
+    "privateKey": "Privésleutel",
+    "noAttachment": "Geen bestand bijgevoegd.",
+    "downloadPart": "{{part}} downloaden",
+    "uploadPart": "{{part}} uploaden",
+    "replacePart": "{{part}} vervangen"
   }
 }

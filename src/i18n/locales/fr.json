@@ -38,6 +38,8 @@
     "invalidCredentials": "Nom d'utilisateur ou mot de passe invalide",
     "tfaEmailSendFailed": "Le serveur ne peut pas envoyer l'e-mail de vérification pour le moment. Veuillez contacter votre administrateur.",
     "tfaEmailMissing": "Aucune adresse e-mail n'est définie pour l'authentification à deux facteurs de votre compte. Veuillez contacter votre administrateur.",
+    "alreadySignedIn": "Ce compte est déjà connecté ailleurs, et le serveur n'autorise pas une deuxième connexion. Déconnectez-vous d'abord de l'autre session ou contactez votre administrateur.",
+    "signInMethodOff": "Cette méthode de connexion est désactivée sur le serveur. Utilisez une autre méthode de connexion ou contactez votre administrateur.",
     "passkeyCancel": "L'authentification par passkey a été annulée",
     "passkeyError": "Échec de l'authentification par passkey",
     "options": "Options"
@@ -69,6 +71,8 @@
     "expired": "expiré",
     "comments": "Commentaires",
     "customFields": "Champs personnalisés",
+    "customFieldTrue": "Oui",
+    "customFieldFalse": "Non",
     "cardNumber": "Numéro de carte",
     "cardHolder": "Titulaire de la carte",
     "validThru": "Valide jusqu'au",
@@ -126,7 +130,31 @@
     "keyPass": "Phrase secrète de la clé",
     "revealPassword": "Afficher la valeur",
     "hidePassword": "Masquer la valeur",
-    "detailsTitle": "Détails de l'entrée"
+    "detailsTitle": "Détails de l'entrée",
+    "oneTimeCode": {
+      "label": "Code à usage unique",
+      "show": "Afficher le code",
+      "hide": "Masquer le code",
+      "hasCode": "Possède un code à usage unique",
+      "secondsLeft": "{{seconds}} s restantes",
+      "notAvailable": "Le code à usage unique n'est pas disponible pour vous.",
+      "none": "Cette entrée n'a pas de code à usage unique.",
+      "unsupported": "Les codes à usage unique ne sont pas disponibles pour ce type d'entrée.",
+      "loadFailed": "Le code à usage unique n'a pas pu être chargé."
+    },
+    "conditionalAccess": {
+      "title": "Avertissement",
+      "agree": "J'accepte",
+      "continue": "Continuer"
+    },
+    "unsupportedType": "Ce type d’entrée n’est pas pris en charge dans le client Web.",
+    "certificate": {
+      "subject": "Sujet",
+      "issuer": "Émetteur",
+      "validFrom": "Valide à partir du",
+      "validTo": "Valide jusqu’au",
+      "thumbprint": "Empreinte"
+    }
   },
   "document": {
     "downloadWarningTitle": "Télécharger un document confidentiel",
@@ -138,14 +166,17 @@
     "protected": "Protégé",
     "label": "Second mot de passe",
     "unlock": "Déverrouiller",
-    "wrongPassword": "Second mot de passe incorrect"
+    "wrongPassword": "Second mot de passe incorrect",
+    "cannotOpen": "Cette entrée est protégée par un second mot de passe et ne peut pas être ouverte dans le client Web.",
+    "readOnly": "Cette entrée est protégée par un second mot de passe et ne peut pas être modifiée dans le client Web."
   },
   "sidebar": {
     "folders": "Dossiers",
     "root": "Racine",
     "treeLabel": "Navigation dans les dossiers",
     "expand": "Développer le dossier",
-    "collapse": "Réduire le dossier"
+    "collapse": "Réduire le dossier",
+    "recycleBin": "Corbeille"
   },
   "database": {
     "select": "Sélectionner une base de données",
@@ -194,6 +225,10 @@
     "passwordMismatch": "Les nouveaux mots de passe ne correspondent pas",
     "passwordChanged": "Mot de passe modifié avec succès"
   },
+  "passwordGate": {
+    "title": "Modifiez votre mot de passe",
+    "description": "Votre mot de passe doit être modifié avant que vous puissiez ouvrir vos bases de données."
+  },
   "passkey": {
     "title": "Passkeys",
     "description": "Connectez-vous sans mot de passe grâce à la biométrie ou à une clé de sécurité",
@@ -229,7 +264,12 @@
     "url": "URL",
     "updated": "Modifié",
     "high": "Élevée",
-    "openUrl": "Ouvrir l'URL dans un nouvel onglet"
+    "openUrl": "Ouvrir l'URL dans un nouvel onglet",
+    "folderContents": "{{entries}} · {{folders}}",
+    "folderEntries_one": "{{count}} entrée",
+    "folderEntries_other": "{{count}} entrées",
+    "folderFolders_one": "{{count}} dossier",
+    "folderFolders_other": "{{count}} dossiers"
   },
   "status": {
     "sessionActive": "Session active",
@@ -260,7 +300,9 @@
     "teamviewer": "TeamViewer",
     "passkey": "Passkey",
     "custom": "Personnalisé",
-    "folder": "Dossier"
+    "folder": "Dossier",
+    "encrypted_file": "Fichier chiffré",
+    "certificate": "Certificat"
   },
   "entryForm": {
     "createTitle": "Nouvelle entrée",
@@ -270,12 +312,106 @@
     "generate": "Générer",
     "create": "Créer",
     "tagsPlaceholder": "tag1, tag2, tag3",
-    "invalidValidThru": "« Valide jusqu'au » doit être au format MM/AAAA (p. ex. 08/2028).",
+    "categoryPlaceholder": "Banque, Internet, ...",
+    "invalidValidThru": "« Valide jusqu'au » doit être au format MM/AAAA, avec une année de {{first}} à {{last}} (p. ex. 08/2028).",
     "expiresFromValidThru": "Défini automatiquement à partir de « Valide jusqu'au » pour les cartes de crédit.",
     "linkedNotice": "L'identifiant et le mot de passe de cette entrée sont liés à une autre entrée et ne peuvent pas être modifiés ici.",
     "importanceLow": "Faible",
     "importanceNormal": "Normale",
-    "importanceHigh": "Élevée"
+    "importanceHigh": "Élevée",
+    "oneTimeCode": {
+      "title": "Code à usage unique",
+      "add": "Ajouter un code à usage unique",
+      "replace": "Remplacer le code à usage unique",
+      "remove": "Supprimer le code à usage unique",
+      "removeTitle": "Supprimer le code à usage unique",
+      "removeDesc": "Le secret est supprimé du serveur lors de l'enregistrement. Pour configurer à nouveau le code, un nouveau secret du service est nécessaire.",
+      "removePending": "Le code à usage unique sera supprimé lors de l'enregistrement.",
+      "keep": "Conserver le code à usage unique",
+      "discard": "Annuler les modifications",
+      "storedSummary": "{{algorithm}} · {{digits}} chiffres · toutes les {{period}} s",
+      "unknownAlgorithm": "algorithme inconnu",
+      "invalidNotice": "Le secret enregistré ne produit aucun code. Remplacez-le pour réparer l'entrée.",
+      "nonConformingNotice": "Les paramètres enregistrés sont hors de la plage acceptée (6 à 8 chiffres, 15 à 120 secondes). L'enregistrement les ramène dans la plage.",
+      "paste": "Lien de configuration ou secret",
+      "pastePlaceholder": "otpauth://totp/… ou le secret",
+      "pasteHint": "Collez le lien otpauth:// du service, ou son secret. Les codes QR ne peuvent pas encore être scannés ici.",
+      "pasteInvalid": "Le lien collé n'a pas pu être lu. Seuls les liens otpauth:// pour les codes basés sur le temps sont pris en charge.",
+      "filledFrom": "Rempli à partir du lien pour {{source}}.",
+      "filledFromLink": "Rempli à partir du lien collé.",
+      "secret": "Secret",
+      "secretPlaceholderNew": "Secret Base32 du service",
+      "secretPlaceholderKeep": "Laisser vide pour conserver le secret actuel",
+      "showSecret": "Afficher le secret",
+      "hideSecret": "Masquer le secret",
+      "algorithm": "Algorithme",
+      "digits": "Chiffres",
+      "period": "Période (secondes)",
+      "errors": {
+        "secret": "Le secret doit comporter de 16 à 128 caractères Base32 (A–Z, 2–7).",
+        "storedSecret": "Le secret enregistré ne produit aucun code. Saisissez un nouveau secret pour le remplacer.",
+        "algorithm": "L'algorithme doit être SHA1, SHA256 ou SHA512.",
+        "digits": "Un code à usage unique comporte de 6 à 8 chiffres.",
+        "period": "La période doit être comprise entre 15 et 120 secondes.",
+        "shape": "Les paramètres du code à usage unique n'ont pas été acceptés. Rechargez l'entrée et réessayez.",
+        "entryType": "Ce type d'entrée ne peut pas contenir de code à usage unique.",
+        "readRequired": "Vous devez disposer du droit de lecture sur cette entrée pour modifier son code à usage unique."
+      }
+    },
+    "icon": {
+      "title": "Icône",
+      "change": "Changer l'icône",
+      "done": "Terminé",
+      "undo": "Annuler le changement d'icône",
+      "descDefault": "Icône par défaut du type d'entrée",
+      "descStandard": "Icône standard {{number}}",
+      "descCustom": "Icône de la base de données : {{name}}",
+      "descMissing": "L'icône de base de données attribuée n'est plus disponible",
+      "storedAs": "Une autre icône porte déjà ce nom ; la nouvelle icône a donc été enregistrée sous « {{name}} ».",
+      "tabStandard": "Standard",
+      "tabDatabase": "Cette base de données",
+      "tabUpload": "Téléverser",
+      "defaultForType": "Par défaut pour le type",
+      "standardGroup": "Icônes standard",
+      "standardIcon": "Icône standard {{number}}",
+      "databaseGroup": "Icônes de cette base de données",
+      "filter": "Filtrer par nom",
+      "noMatch": "Aucune icône ne correspond au filtre.",
+      "listLoading": "Chargement des icônes...",
+      "listFailed": "Impossible de charger les icônes de cette base de données.",
+      "listEmpty": "Cette base de données ne contient encore aucune icône.",
+      "listEmptyUpload": "Cette base de données ne contient encore aucune icône. Téléversez une image pour ajouter la première.",
+      "chooseFile": "Choisir une image...",
+      "chooseAnother": "Choisir une autre image",
+      "discard": "Retirer l'image",
+      "preview": "Aperçu de la nouvelle icône",
+      "name": "Nom de l'icône",
+      "nameHint": "Le nom identifie l'icône dans cette base de données.",
+      "upload": "Téléverser et utiliser",
+      "uploading": "Téléversement...",
+      "uploadHint": "PNG, JPEG, GIF, WebP ou BMP. L'image est redimensionnée à 64 × 64 pixels et enregistrée dans la base de données, où tous les utilisateurs de cette base peuvent la voir.",
+      "errors": {
+        "fileType": "Ce type de fichier n'est pas pris en charge. Choisissez une image PNG, JPEG, GIF, WebP ou BMP.",
+        "fileTooLarge": "Le fichier est trop volumineux ({{max}} au maximum). Choisissez une image plus petite.",
+        "decode": "Impossible de lire l'image. Choisissez un autre fichier.",
+        "unsupported": "Ce navigateur ne peut pas préparer l'image. Utilisez un navigateur récent.",
+        "encodedTooLarge": "Même en 64 × 64 pixels, l'image dépasse {{max}}. Choisissez une image plus simple.",
+        "nameEmpty": "Saisissez un nom pour l'icône.",
+        "nameTooLong": "Le nom peut comporter 100 caractères au maximum.",
+        "nameTooManyBytes": "Le nom est trop long pour le serveur. Raccourcissez-le.",
+        "nameForbidden": "Le nom contient des caractères non autorisés (caractères de contrôle).",
+        "nameRefused": "Le serveur n'a pas accepté le nom de l'icône. Essayez un nom plus court et plus simple.",
+        "image": "Le serveur n'a pas pu utiliser cette image. Choisissez une autre image.",
+        "tooLarge": "Le serveur a refusé l'image, car elle est trop volumineuse. Choisissez une image plus simple.",
+        "quota": "Cette base de données ne peut plus accueillir d'icônes. Utilisez l'une des icônes existantes.",
+        "readOnly": "Impossible de téléverser des icônes ici : le serveur est un miroir en lecture seule, ou vous n'êtes pas autorisé à téléverser.",
+        "gone": "L'icône sélectionnée n'existe plus dans cette base de données. Choisissez une autre icône.",
+        "tooLargeOrConnection": "Le serveur n'a pas répondu au téléversement. L'image est peut-être trop volumineuse, ou la connexion a été interrompue. Réessayez ou choisissez une image plus simple.",
+        "uploadFailed": "Impossible de téléverser l'icône. Veuillez réessayer.",
+        "uploadAnswer": "L'icône a été enregistrée, mais la réponse du serveur n'a pas pu être exploitée. Rouvrez la liste des icônes et sélectionnez-la.",
+        "pendingUpload": "Vous avez choisi une image qui n'est pas encore téléversée. Téléversez-la ou retirez-la, puis enregistrez."
+      }
+    }
   },
   "folderForm": {
     "createTitle": "Nouveau dossier",
@@ -290,8 +426,14 @@
   "confirm": {
     "deleteEntryTitle": "Supprimer l'entrée",
     "deleteEntryDesc": "Voulez-vous vraiment supprimer cette entrée ? Cette action ne peut pas être annulée.",
+    "deleteEntryDescBin": "Voulez-vous vraiment supprimer cette entrée ? Elle est déplacée vers la corbeille du serveur, d'où elle peut être restaurée dans le client Windows.",
     "deleteFolderTitle": "Supprimer le dossier",
-    "deleteFolderDesc": "Voulez-vous vraiment supprimer ce dossier et tout son contenu ? Cette action ne peut pas être annulée."
+    "deleteFolderDesc": "Voulez-vous vraiment supprimer ce dossier et tout son contenu ? Cette action ne peut pas être annulée.",
+    "deleteFolderDescBin": "Voulez-vous vraiment supprimer ce dossier et tout son contenu ? Ils sont déplacés vers la corbeille du serveur, d'où ils peuvent être restaurés dans le client Windows.",
+    "purgeItemTitle": "Supprimer définitivement ?",
+    "purgeItemDesc": "« {{name}} » sera supprimé définitivement. Cette action est irréversible.",
+    "emptyRecycleBinTitle": "Vider la corbeille ?",
+    "emptyRecycleBinDesc": "Tout ce que vous êtes autorisé à supprimer dans la corbeille sera supprimé définitivement. Cette action est irréversible."
   },
   "folderPicker": {
     "title": "Sélectionner un dossier",
@@ -347,7 +489,14 @@
     "fileTooLargeTitle": "Fichier trop volumineux",
     "folderGone": "Ce dossier n'existe plus.",
     "dismiss": "Fermer la notification",
-    "regionLabel": "Notifications"
+    "regionLabel": "Notifications",
+    "itemRestored": "Élément restauré",
+    "itemRestoreFailed": "L’élément n’a pas pu être restauré",
+    "itemPurged": "Élément supprimé définitivement",
+    "itemPurgeFailed": "L’élément n’a pas pu être supprimé",
+    "recycleBinEmptied": "Corbeille vidée",
+    "recycleBinPartlyEmptied": "Les éléments que vous n’êtes pas autorisé à supprimer sont toujours dans la corbeille",
+    "recycleBinEmptyFailed": "La corbeille n’a pas pu être vidée"
   },
   "upload": {
     "title": "Téléversement du document",
@@ -356,6 +505,7 @@
   },
   "errors": {
     "network": "Impossible de joindre le serveur. Vérifiez votre connexion réseau — et, si le serveur utilise un certificat TLS privé, que le certificat CA est approuvé sur cet appareil.",
+    "uploadInterrupted": "Le téléversement a été interrompu avant que le serveur ne réponde. Vérifiez votre connexion réseau et réessayez.",
     "sessionExpired": "Votre session a expiré. Veuillez vous reconnecter.",
     "permissionDenied": "Vous n'avez pas l'autorisation d'effectuer cette action. Contactez votre administrateur si vous pensez qu'il s'agit d'une erreur.",
     "notFound": "L'élément est introuvable. Il a peut-être été supprimé ou déplacé par quelqu'un d'autre.",
@@ -366,5 +516,39 @@
     "boundaryTitle": "Une erreur est survenue",
     "searchFailed": "La recherche a échoué. Veuillez réessayer.",
     "loadDatabases": "Impossible de charger vos bases de données. Veuillez réessayer."
+  },
+  "recycleBin": {
+    "title": "Corbeille",
+    "itemCount_one": "{{count}} élément",
+    "itemCount_other": "{{count}} éléments",
+    "empty": "Vider la corbeille",
+    "emptyState": "La corbeille est vide",
+    "emptyStateHint": "Les entrées et dossiers que vous supprimez restent ici afin que vous puissiez les restaurer. La corbeille a une capacité limitée et supprime les plus anciens en premier.",
+    "keeps": "conserve jusqu’à {{max}}",
+    "restore": "Restaurer",
+    "restoreItem": "Restaurer {{name}}",
+    "purge": "Supprimer définitivement",
+    "purgeItem": "Supprimer {{name}} définitivement",
+    "folderWithContents": "Dossier, avec tout son contenu",
+    "deletedBy": "supprimé par {{user}}",
+    "deletedByYou": "supprimé par vous",
+    "loadFailed": "La corbeille n’a pas pu être chargée.",
+    "truncatedNotice": "Affichage des {{count}} premiers éléments de la corbeille."
+  },
+  "fileEntry": {
+    "downloadWarningTitle": "Télécharger un fichier confidentiel",
+    "downloadWarningDesc": "Ce fichier sera enregistré en dehors de votre base de données Password Depot. Conservez-le en lieu sûr et supprimez-le de votre appareil lorsque vous n’en avez plus besoin.",
+    "certificateEditHint": "Enregistrez l’entrée, puis chargez séparément le certificat public et la clé privée depuis ses détails. Les détails du certificat sont en lecture seule.",
+    "references": "Références de fichiers",
+    "referencesHint": "Il s’agit de références à des fichiers sur un autre ordinateur. Le client Web peut modifier les références, mais ne peut pas ouvrir, charger, télécharger, chiffrer ou déchiffrer ces fichiers.",
+    "path": "Dossier",
+    "addReference": "Ajouter une référence",
+    "removeReference": "Supprimer la référence",
+    "publicKey": "Certificat public",
+    "privateKey": "Clé privée",
+    "noAttachment": "Aucun fichier joint.",
+    "downloadPart": "Télécharger : {{part}}",
+    "uploadPart": "Charger : {{part}}",
+    "replacePart": "Remplacer : {{part}}"
   }
 }

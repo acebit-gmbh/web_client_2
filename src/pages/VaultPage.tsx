@@ -20,6 +20,7 @@ import { FolderPicker } from '@/components/folders/FolderPicker'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Button } from '@/components/ui/button'
 import { AlertCircle, RotateCw } from 'lucide-react'
+import { RecycleBinView } from '@/components/recyclebin/RecycleBinView'
 import { useNavigationStore } from '@/stores/navigationStore'
 import { useAuthStore } from '@/stores/authStore'
 import { useVaultAppBar } from '@/hooks/useVaultAppBar'
@@ -31,6 +32,7 @@ import { useSessionWatchdog } from '@/hooks/useSessionWatchdog'
 import { useAutoLock } from '@/hooks/useAutoLock'
 import { useToast } from '@/hooks/useToast'
 import { useDialogTrigger } from '@/hooks/useDialogTrigger'
+import { useEntryBoundDialog } from '@/hooks/useEntryBoundDialog'
 import { useOptionsStore } from '@/stores/optionsStore'
 import { describeApiError } from '@/lib/apiErrors'
 import { useCreateEntry, useUpdateEntry, useDeleteEntry, useMoveEntry } from '@/hooks/mutations/useEntryMutations'
@@ -43,18 +45,13 @@ import {
 import { useSecondPasswordStore } from '@/stores/secondPasswordStore'
 import { createEntry, uploadDocument, deleteEntry, MAX_DOCUMENT_SIZE } from '@/api/entries'
 import { ApiError } from '@/api/client'
+import { formatBytes } from '@/lib/format'
 import { isEntry, type EntryCompact, type EntryType } from '@/api/types'
 
 interface UploadState {
   fileName: string
   progress: number
   controller: AbortController
-}
-
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`
-  return `${(bytes / (1024 * 1024)).toFixed(0)} MB`
 }
 
 // Module-scope so it isn't re-created each render (react-hooks/static-components).
@@ -100,7 +97,6 @@ export default function VaultPage() {
   // captures the trigger element so focus returns to it on close.
   const newEntryDialog = useDialogTrigger()
   const [newEntryType, setNewEntryType] = useState<EntryType>('password')
-  const editEntryDialog = useDialogTrigger()
   const moveEntryDialog = useDialogTrigger()
   const [showDeleteEntry, setShowDeleteEntry] = useState(false)
   const newFolderDialog = useDialogTrigger()
@@ -117,10 +113,17 @@ export default function VaultPage() {
     currentFolderId,
     currentFolderName,
     selectedEntryId,
+    recycleBinOpen,
     setDatabase,
     setFolder,
     selectEntry,
+    openRecycleBin,
   } = useNavigationStore()
+
+  // The edit form belongs to the entry it was opened for: a Cancel on a
+  // warning or second-password prompt deselects the entry, which closes it,
+  // and it never reads another entry - whose own warning is not answered yet.
+  const editEntryDialog = useEntryBoundDialog(selectedEntryId)
 
   const {
     data: databasesResponse,
@@ -169,11 +172,7 @@ export default function VaultPage() {
   )
 
   // Fetch full entry for editing (with second password if needed)
-  const { data: editingEntry } = useEntry(
-    currentDatabaseId,
-    editEntryDialog.isOpen ? selectedEntryId : null,
-    selectedSecondPassword,
-  )
+  const { data: editingEntry } = useEntry(currentDatabaseId, editEntryDialog.entryId, selectedSecondPassword)
 
   // Register vault props with AppBar
   useVaultAppBar({
@@ -199,6 +198,15 @@ export default function VaultPage() {
       localStorage.setItem(LAST_DB_KEY, currentDatabaseId)
     }
   }, [currentDatabaseId])
+
+  function handleRecycleBinClick() {
+    openRecycleBin()
+    // The bin is a view of the whole database, so a search would be answering
+    // a different question; and on a phone the sidebar has to get out of the
+    // way, exactly as it does for a folder.
+    setSearchQuery('')
+    setSidebarOpen(false)
+  }
 
   function handleFolderClick(folderId: string | null, folderName?: string) {
     // Look up the name from current items or breadcrumbs if not provided
@@ -270,7 +278,10 @@ export default function VaultPage() {
       // linger as a mystery empty document. Best-effort.
       if (createdEntryId) {
         try {
-          await deleteEntry(currentDatabaseId, createdEntryId)
+          // 'permanent': as far as the user is concerned this entry never
+          // existed, and a half-made document in the recycle bin would be one
+          // more mystery rather than one fewer.
+          await deleteEntry(currentDatabaseId, createdEntryId, 'permanent')
         } catch {
           // Leave it if the cleanup itself fails — nothing more we can do.
         }
@@ -376,11 +387,18 @@ export default function VaultPage() {
               dbName={currentDb?.name}
               activeFolderId={currentFolderId}
               onFolderClick={handleFolderClick}
+              recycleBinOpen={recycleBinOpen}
+              onRecycleBinClick={handleRecycleBinClick}
             />
           )
         }
         content={
           <div className="p-4">
+            {/* Three views share this pane. A search wins over both of the
+                others, as it already wins over the folder being browsed: it is
+                typed with the bin open too, and results the user cannot see
+                would be no answer at all. Clearing it returns to whichever of
+                the two is still current. */}
             {isSearching ? (
               searchIsError ? (
                 <ContentError
@@ -397,6 +415,8 @@ export default function VaultPage() {
                   onEntryClick={selectEntry}
                 />
               )
+            ) : recycleBinOpen && currentDatabaseId ? (
+              <RecycleBinView dbId={currentDatabaseId} />
             ) : (
               <>
                 {/* Breadcrumbs + Toolbar */}
@@ -489,7 +509,20 @@ export default function VaultPage() {
           open
           onClose={newEntryDialog.close}
           defaultType={newEntryType}
-          onSubmit={async (data) => { await createEntryMut.mutateAsync(data) }}
+          dbId={currentDatabaseId}
+          onSubmit={async (data) => {
+            const created = await createEntryMut.mutateAsync(data)
+            const navigation = useNavigationStore.getState()
+            if (data.type === 'certificate' &&
+                navigation.currentDatabaseId === currentDatabaseId &&
+                navigation.currentFolderId === currentFolderId &&
+                navigation.selectedEntryId === selectedEntryId && !navigation.recycleBinOpen) {
+              // Reveal the new entry even if a search would exclude its name.
+              // A completed request must not pull the user out of a newer location.
+              setSearchQuery('')
+              selectEntry(created.id)
+            }
+          }}
           isSubmitting={createEntryMut.isPending}
         />
       )}
@@ -508,6 +541,7 @@ export default function VaultPage() {
           open={editEntryDialog.isOpen}
           onClose={editEntryDialog.close}
           entry={editingEntry}
+          dbId={currentDatabaseId}
           onSubmit={async (data) => {
             await updateEntryMut.mutateAsync({ entryId: selectedEntryId!, data, secondPassword: selectedSecondPassword })
           }}
@@ -521,7 +555,11 @@ export default function VaultPage() {
         onClose={() => setShowDeleteEntry(false)}
         onConfirm={() => selectedEntryId && deleteEntryMut.mutate(selectedEntryId)}
         title={t('confirm.deleteEntryTitle')}
-        description={t('confirm.deleteEntryDesc')}
+        description={
+          currentDb?.recycle_bin?.enabled
+            ? t('confirm.deleteEntryDescBin')
+            : t('confirm.deleteEntryDesc')
+        }
         destructive
       />
 
@@ -588,7 +626,11 @@ export default function VaultPage() {
         onClose={deleteFolderDialog.close}
         onConfirm={() => currentFolderId && deleteFolderMut.mutate(currentFolderId)}
         title={t('confirm.deleteFolderTitle')}
-        description={t('confirm.deleteFolderDesc')}
+        description={
+          currentDb?.recycle_bin?.enabled
+            ? t('confirm.deleteFolderDescBin')
+            : t('confirm.deleteFolderDesc')
+        }
         destructive
       />
 
