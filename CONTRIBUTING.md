@@ -65,7 +65,8 @@ npm run format      # Prettier — format your changes
 - Branch from `master` and keep PRs focused on a single change.
 - Write a clear description of **what** changed and **why**; link any related issue.
 - Make sure lint, build, and tests pass locally before requesting review.
-- Update the documentation (README.md) when you change behavior or config.
+- Update the documentation (README.md) when you change behavior or config, and
+  describe user-visible changes in [CHANGELOG.md](CHANGELOG.md).
 
 ## Reporting bugs and requesting features
 

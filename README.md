@@ -4,6 +4,8 @@ A modern web client for **Password Depot Enterprise Server**, built as a Single 
 
 > 📖 **REST API documentation** — the Password Depot Server REST API v2.0 contract this client targets is documented at **https://github.com/acebit-gmbh/pd_rest_api**.
 
+What is new in each release is listed in the [version history](CHANGELOG.md).
+
 ## Overview
 
 The web client provides browser-based access to Password Depot vaults with support for:
