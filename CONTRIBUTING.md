@@ -3,7 +3,6 @@
 Thanks for your interest in contributing! This document explains how to set up
 the project, the conventions we follow, and how to get a change merged.
 
-By participating you agree to abide by our [Code of Conduct](CODE_OF_CONDUCT.md).
 For security issues, **do not** open a public issue — follow the
 [Security Policy](SECURITY.md) instead.
 
@@ -12,7 +11,8 @@ For security issues, **do not** open a public issue — follow the
 - **Node.js** 20.19 or later, 22.13 or later, or 24 and later
 - **npm** 10 or later (ships with these Node.js versions)
 - A **Password Depot Enterprise Server** 19.x with REST API v2.0 enabled, to run
-  the client against. The API contract is documented at
+  the client against (20.0.0 or later for the features the README marks
+  *Server 20.0.0+*). The API contract is documented at
   https://github.com/acebit-gmbh/pd_rest_api.
 
 ## Getting started
@@ -32,10 +32,10 @@ The app runs at `http://localhost:5173`. Requests to `/v2.0`, `/file`, and
 
 ## Before you open a pull request
 
-Run the same checks CI runs — all must pass:
+Run these checks — all must pass:
 
 ```bash
-npm run lint        # ESLint (must be clean)
+npm run lint        # ESLint (no errors, no new warnings)
 npm run build       # tsc -b (type-check) + vite build
 npm run test:run    # Vitest (must be green)
 npm run format      # Prettier — format your changes
@@ -65,10 +65,10 @@ npm run format      # Prettier — format your changes
 - Branch from `master` and keep PRs focused on a single change.
 - Write a clear description of **what** changed and **why**; link any related issue.
 - Make sure lint, build, and tests pass locally before requesting review.
-- Update documentation (README / `docs/`) when you change behavior or config.
+- Update the documentation (README.md) when you change behavior or config.
 
 ## Reporting bugs and requesting features
 
-Use the GitHub issue templates. For bugs, include reproduction steps, the web
+Open a GitHub issue. For bugs, include reproduction steps, the web
 client version/commit, and the PD Server / REST API version. For security
 vulnerabilities, see [SECURITY.md](SECURITY.md).

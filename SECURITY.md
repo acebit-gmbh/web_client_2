@@ -1,7 +1,7 @@
 # Security Policy
 
-The Password Depot Web Client is a browser based password manager, so we
-take security reports seriously and appreciate responsible disclosure.
+The Password Depot Web Client is the browser client of a password manager, so
+we take security reports seriously and appreciate responsible disclosure.
 
 ## Reporting a vulnerability
 
@@ -12,8 +12,6 @@ Report privately through one of these channels:
 1. **GitHub private vulnerability reporting** (preferred) — on this repository,
    go to the **Security** tab → **Report a vulnerability**. This opens a private
    advisory visible only to you and the maintainers.
-   <!-- Maintainers: enable this under Settings → Code security and analysis →
-        "Private vulnerability reporting" before publishing the repo. -->
 2. **Email** — `info@password-depot.de`.
 
 Please include:
