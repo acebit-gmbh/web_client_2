@@ -4,6 +4,7 @@ import { emptyRecycleBin, purgeRecycleBinItem, restoreRecycleBinItem } from '@/a
 import type { RecycleBinItem } from '@/api/recyclebin'
 import type { PaginatedResponse } from '@/api/types'
 import { describeApiError } from '@/lib/apiErrors'
+import { isReasonRequired } from '@/lib/reason'
 import { useToast } from '@/hooks/useToast'
 
 /**
@@ -17,6 +18,11 @@ import { useToast } from '@/hooks/useToast'
  * delete. The list is re-read after every one of them, so what is left is shown
  * rather than assumed, and emptying waits for that answer before it says what
  * happened.
+ *
+ * Destroying an item and emptying the bin take the user's reason where the
+ * database asks for one (Server 20.0.0+). Refused for want of a reason the
+ * confirmation did not ask for, they report nothing: the caller asks for one
+ * (useDeleteReason) and sends the request again.
  */
 
 export function useRestoreFromRecycleBin(dbId: string) {
@@ -45,12 +51,14 @@ export function usePurgeFromRecycleBin(dbId: string) {
   const toast = useToast()
 
   return useMutation({
-    mutationFn: (itemId: string) => purgeRecycleBinItem(dbId, itemId),
+    mutationFn: ({ itemId, reason }: { itemId: string; reason?: string }) =>
+      purgeRecycleBinItem(dbId, itemId, reason),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['recyclebin', dbId] })
       toast.success(t('toast.itemPurged'))
     },
-    onError: (err) => {
+    onError: (err, { reason }) => {
+      if (!reason && isReasonRequired(err)) return
       toast.error(describeApiError(err, t), { title: t('toast.itemPurgeFailed') })
     },
   })
@@ -62,7 +70,7 @@ export function useEmptyRecycleBin(dbId: string) {
   const toast = useToast()
 
   return useMutation({
-    mutationFn: () => emptyRecycleBin(dbId),
+    mutationFn: (reason?: string) => emptyRecycleBin(dbId, reason),
     onSuccess: async () => {
       // The call answers 204 whether or not anything was left behind, so the
       // re-read - not the response - decides what to report. Waiting for it
@@ -76,7 +84,8 @@ export function useEmptyRecycleBin(dbId: string) {
       if ((left?.total ?? 0) > 0) toast.info(t('toast.recycleBinPartlyEmptied'))
       else toast.success(t('toast.recycleBinEmptied'))
     },
-    onError: (err) => {
+    onError: (err, reason) => {
+      if (!reason && isReasonRequired(err)) return
       toast.error(describeApiError(err, t), { title: t('toast.recycleBinEmptyFailed') })
     },
   })

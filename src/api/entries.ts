@@ -37,13 +37,20 @@ function buildContentDisposition(name: string): string {
 /** Maximum document size accepted by the PD Server (matches REST API v2.0 spec). */
 export const MAX_DOCUMENT_SIZE = 64 * 1024 * 1024 // 64 MB
 
+/**
+ * The full entry, with its values. Server 20.0.0+: where the database's
+ * `audit.reason.reveal` is true, pass the user's `reason`; without it the
+ * server refuses with `reason required` (src/lib/reason.ts).
+ */
 export function getEntry(
   dbId: string,
   entryId: string,
   secondPassword?: string,
+  reason?: string,
 ): Promise<EntryDetail> {
   return apiClient<EntryDetail>(`/databases/${dbId}/entries/${entryId}`, {
     secondPassword,
+    reason,
   })
 }
 
@@ -53,15 +60,19 @@ export function getEntry(
  * alerts, so fetch on an explicit user action, never on a timer. Long-lived
  * API tokens are refused. Errors to tell apart by `ApiError.code`:
  * 4031 wrong/missing second password (for a link, possibly the target's),
- * 4041 the entry has no one-time code, plain 403 no permission or sealed.
+ * 4041 the entry has no one-time code, plain 403 no permission or sealed,
+ * 403 with the word `reason required` where the database's
+ * `audit.reason.reveal` asks for the user's `reason` and none was passed.
  */
 export function getEntryOtp(
   dbId: string,
   entryId: string,
   secondPassword?: string,
+  reason?: string,
 ): Promise<EntryOtp> {
   return apiClient<EntryOtp>(`/databases/${dbId}/entries/${entryId}/otp`, {
     secondPassword,
+    reason,
   })
 }
 
@@ -97,15 +108,18 @@ export function updateEntry(
  * `'permanent'`; an older server ignores the parameter and always destroys it,
  * so pass `'permanent'` when the caller means gone, and read
  * `database.recycle_bin.enabled` before telling anyone it can be undone.
+ * Where the database's `audit.reason.delete` is true, pass the user's `reason`.
  */
 export function deleteEntry(
   dbId: string,
   entryId: string,
   mode?: 'recycle' | 'permanent',
+  reason?: string,
 ): Promise<void> {
   const query = mode ? `?mode=${mode}` : ''
   return apiClient<void>(`/databases/${dbId}/entries/${entryId}${query}`, {
     method: 'DELETE',
+    reason,
   })
 }
 

@@ -9,6 +9,12 @@ import { useSecondPasswordStore } from '@/stores/secondPasswordStore'
 import type { EntryCompact, EntryDetail as FullEntry } from '@/api/types'
 
 vi.mock('@/api/entries', () => ({ getEntry: vi.fn(), getEntryOtp: vi.fn() }))
+// EntryDetail reads the database's audit settings before it reads an entry
+// (Server 20.0.0+): here a database without them, which asks for no reason.
+vi.mock('@/api/databases', () => ({
+  getDatabase: async (id: string) => ({ id, name: 'Database', description: '', updated_at: '' }),
+  listDatabases: async () => ({ data: [], total: 0, offset: 0, limit: 200 }),
+}))
 
 const getEntryMock = vi.mocked(getEntry)
 
@@ -92,9 +98,9 @@ describe('EntryDetail with a converted second password', () => {
   it('shows the user name, the URLs and the notes the read with the second password answers', async () => {
     getEntryMock.mockResolvedValue(full())
     renderDetail(compact())
-    await settle()
 
-    expect(screen.getByText('Second Password Required')).toBeInTheDocument()
+    // Shown once the database's settings are known (no reason asked here).
+    expect(await screen.findByText('Second Password Required')).toBeInTheDocument()
     expect(getEntryMock).not.toHaveBeenCalled()
     expect(screen.queryByText('pm-user')).not.toBeInTheDocument()
 

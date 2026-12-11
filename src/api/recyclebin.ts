@@ -43,20 +43,26 @@ export function restoreRecycleBinItem(dbId: string, itemId: string): Promise<voi
   })
 }
 
-/** Destroys one item for good. Needs the delete right on that item. */
-export function purgeRecycleBinItem(dbId: string, itemId: string): Promise<void> {
+/**
+ * Destroys one item for good. Needs the delete right on that item, and the
+ * user's `reason` where the database's `audit.reason.delete` is true.
+ */
+export function purgeRecycleBinItem(dbId: string, itemId: string, reason?: string): Promise<void> {
   return apiClient<void>(`/databases/${dbId}/recyclebin/${itemId}`, {
     method: 'DELETE',
+    reason,
   })
 }
 
 /**
  * Destroys what this caller can see AND may delete. Anything else is left in
  * the bin and the call still answers 204, so never report this as "the bin is
- * empty" - re-read the list and let it say what is left.
+ * empty" - re-read the list and let it say what is left. Where the database's
+ * `audit.reason.delete` is true, pass the user's `reason`, whatever the bin holds.
  */
-export function emptyRecycleBin(dbId: string): Promise<void> {
+export function emptyRecycleBin(dbId: string, reason?: string): Promise<void> {
   return apiClient<void>(`/databases/${dbId}/recyclebin`, {
     method: 'DELETE',
+    reason,
   })
 }

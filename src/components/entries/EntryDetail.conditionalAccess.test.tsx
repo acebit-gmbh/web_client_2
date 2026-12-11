@@ -9,6 +9,12 @@ import { useSecondPasswordStore } from '@/stores/secondPasswordStore'
 import type { EntryCompact, EntryDetail as FullEntry, EntryWarning } from '@/api/types'
 
 vi.mock('@/api/entries', () => ({ getEntry: vi.fn(), getEntryOtp: vi.fn() }))
+// EntryDetail reads the database's audit settings before it reads an entry
+// (Server 20.0.0+): here a database without them, which asks for no reason.
+vi.mock('@/api/databases', () => ({
+  getDatabase: async (id: string) => ({ id, name: 'Database', description: '', updated_at: '' }),
+  listDatabases: async () => ({ data: [], total: 0, offset: 0, limit: 200 }),
+}))
 
 const getEntryMock = vi.mocked(getEntry)
 
@@ -135,7 +141,7 @@ describe('EntryDetail conditional access', () => {
     await clickContinue()
 
     expect(getEntryMock).toHaveBeenCalledTimes(1)
-    expect(getEntryMock).toHaveBeenCalledWith('db', 'e1', undefined)
+    expect(getEntryMock).toHaveBeenCalledWith('db', 'e1', undefined, undefined)
     expect(await screen.findByText(LOGIN)).toBeInTheDocument()
     expect(prompt()).not.toBeInTheDocument()
     // Answered, the warning stays in view above the content.

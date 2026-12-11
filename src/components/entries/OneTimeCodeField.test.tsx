@@ -89,7 +89,7 @@ describe('OneTimeCodeField', () => {
     await clickShow()
 
     expect(getEntryOtpMock).toHaveBeenCalledTimes(1)
-    expect(getEntryOtpMock).toHaveBeenCalledWith('db', 'e1', 'sekret')
+    expect(getEntryOtpMock).toHaveBeenCalledWith('db', 'e1', 'sekret', undefined)
     expect(screen.getByText('012 345 67')).toBeInTheDocument()
     expect(screen.getByText('12 s left')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Show code' })).not.toBeInTheDocument()
@@ -167,7 +167,7 @@ describe('OneTimeCodeField', () => {
     renderField()
     await clickShow()
 
-    expect(getEntryOtpMock).toHaveBeenCalledWith('db', 'e1', 'stale')
+    expect(getEntryOtpMock).toHaveBeenCalledWith('db', 'e1', 'stale', undefined)
     expect(useSecondPasswordStore.getState().getSecondPassword('e1')).toBeUndefined()
     expect(screen.getByText('Second Password Required')).toBeInTheDocument()
     expect(screen.getByText('••••••')).toBeInTheDocument()
@@ -182,7 +182,7 @@ describe('OneTimeCodeField', () => {
     })
 
     expect(getEntryOtpMock).toHaveBeenCalledTimes(2)
-    expect(getEntryOtpMock).toHaveBeenLastCalledWith('db', 'e1', 'fresh')
+    expect(getEntryOtpMock).toHaveBeenLastCalledWith('db', 'e1', 'fresh', undefined)
     expect(screen.getByText('654 321')).toBeInTheDocument()
     expect(useSecondPasswordStore.getState().getSecondPassword('e1')).toBe('fresh')
   })

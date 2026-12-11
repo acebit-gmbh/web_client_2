@@ -184,7 +184,7 @@ describe('RecycleBinView', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Delete Entry a for good' }))
     await userEvent.click(await screen.findByRole('button', { name: 'Delete' }))
 
-    await waitFor(() => expect(purgeMock).toHaveBeenCalledWith('db', 'a'))
+    await waitFor(() => expect(purgeMock).toHaveBeenCalledWith('db', 'a', undefined))
     await waitFor(() => expect(listMock).toHaveBeenCalledTimes(2))
   })
 
@@ -201,7 +201,7 @@ describe('RecycleBinView', () => {
     const dialog = screen.getByRole('dialog')
     await userEvent.click(within(dialog).getByRole('button', { name: 'Empty recycle bin' }))
 
-    await waitFor(() => expect(emptyMock).toHaveBeenCalledWith('db'))
+    await waitFor(() => expect(emptyMock).toHaveBeenCalledWith('db', undefined))
     // The listing is re-read rather than emptied locally, so the row the server
     // refused to destroy is still on screen afterwards.
     await waitFor(() => expect(screen.queryByText('Entry a')).not.toBeInTheDocument())
@@ -292,5 +292,68 @@ describe('RecycleBinView', () => {
 
     expect(listMock).not.toHaveBeenCalled()
     expect(screen.queryByTestId('recycle-bin-list')).not.toBeInTheDocument()
+  })
+})
+
+describe('RecycleBinView and the reason for deleting', () => {
+  const ASKS_DELETE = {
+    'audit.log_secret_access': false,
+    'audit.reason.delete': true,
+    'audit.reason.reveal': false,
+  }
+
+  it('asks for the reason before destroying an item, and sends it', async () => {
+    queryClient.setQueryData(['database', 'db'], { ...db(MANAGER), audit: ASKS_DELETE })
+    renderBin()
+    await screen.findByText('Entry a')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Delete Entry a for good' }))
+    const dialog = await screen.findByRole('dialog')
+    expect(
+      within(dialog).getByText(/each time something in this database is deleted/),
+    ).toBeInTheDocument()
+    const confirm = within(dialog).getByRole('button', { name: 'Delete' })
+    expect(confirm).toBeDisabled()
+
+    await userEvent.type(within(dialog).getByLabelText('Reason (required)'), 'Duplicate of entry b')
+    expect(confirm).toBeEnabled()
+    await userEvent.click(confirm)
+
+    await waitFor(() => expect(purgeMock).toHaveBeenCalledWith('db', 'a', 'Duplicate of entry b'))
+    expect(purgeMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('asks for the reason when the server asks for one, and empties the bin with it', async () => {
+    // Settings without audit, as an older server answers: no field at first.
+    queryClient.setQueryData(['database', 'db'], db(MANAGER))
+    emptyMock
+      .mockRejectedValueOnce(
+        new ApiError(
+          403,
+          403,
+          'Please give a reason. This database asks for one before anything is deleted.',
+          'reason required',
+        ),
+      )
+      .mockResolvedValueOnce(undefined)
+    renderBin()
+    await screen.findByText('Entry a')
+
+    await userEvent.click(screen.getByRole('button', { name: 'Empty recycle bin' }))
+    const first = await screen.findByRole('dialog')
+    expect(within(first).queryByLabelText('Reason (required)')).not.toBeInTheDocument()
+    await userEvent.click(within(first).getByRole('button', { name: 'Empty recycle bin' }))
+    await waitFor(() => expect(emptyMock).toHaveBeenCalledTimes(1))
+    expect(emptyMock).toHaveBeenLastCalledWith('db', undefined)
+
+    // The confirmation opens again, now with the reason, and no failure is reported.
+    const field = await screen.findByLabelText('Reason (required)')
+    expect(useToastStore.getState().toasts).toHaveLength(0)
+    await userEvent.type(field, 'Year-end clean-up')
+    const again = screen.getByRole('dialog')
+    await userEvent.click(within(again).getByRole('button', { name: 'Empty recycle bin' }))
+
+    await waitFor(() => expect(emptyMock).toHaveBeenCalledTimes(2))
+    expect(emptyMock).toHaveBeenLastCalledWith('db', 'Year-end clean-up')
   })
 })

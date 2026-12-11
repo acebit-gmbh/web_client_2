@@ -5,10 +5,13 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { CopyButton } from '@/components/common/CopyButton'
 import { SecondPasswordPrompt } from '@/components/common/SecondPasswordPrompt'
+import { ReasonPrompt } from '@/components/common/ReasonPrompt'
 import { getEntryOtp } from '@/api/entries'
 import { ApiError } from '@/api/client'
 import type { EntryOtp } from '@/api/types'
 import { useSecondPasswordStore } from '@/stores/secondPasswordStore'
+import { useRevealReasonStore } from '@/stores/revealReasonStore'
+import { isReasonRequired } from '@/lib/reason'
 import {
   describeApiError,
   describeOtpError,
@@ -64,6 +67,11 @@ interface OneTimeCodeFieldProps {
   /** Shown in the header of the second-password prompt. */
   entryName: string
   entryType: string
+  /**
+   * Server 20.0.0+: the database asks for the user's reason before a value
+   * is shown, so every "Show code" asks for one first.
+   */
+  reasonAsked?: boolean
 }
 
 /**
@@ -75,10 +83,22 @@ interface OneTimeCodeFieldProps {
  * jump must not stretch a code's apparent lifetime) and the code is masked
  * again on expiry, when the tab is hidden, on entry change and on unmount.
  * Codes are never computed here - the seed never leaves the server.
+ *
+ * Where the database asks for the user's reason (Server 20.0.0+), each click
+ * asks for one before the code is fetched, offering the reason the entry was
+ * opened with; the click's successor fetch and its second password use the
+ * same reason. A refusal for want of a reason asks for one and fetches again.
  */
-export function OneTimeCodeField({ dbId, entryId, entryName, entryType }: OneTimeCodeFieldProps) {
+export function OneTimeCodeField({
+  dbId,
+  entryId,
+  entryName,
+  entryType,
+  reasonAsked = false,
+}: OneTimeCodeFieldProps) {
   const { t } = useTranslation()
   const secondPassword = useSecondPasswordStore((s) => s.getSecondPassword(entryId))
+  const openingReason = useRevealReasonStore((s) => s.getReason(dbId, entryId))
   const setSecondPassword = useSecondPasswordStore((s) => s.setSecondPassword)
   const clearSecondPassword = useSecondPasswordStore((s) => s.clearSecondPassword)
 
@@ -95,6 +115,14 @@ export function OneTimeCodeField({ dbId, entryId, entryName, entryType }: OneTim
   const phase = state.key === key ? state.phase : MASKED
   const [remaining, setRemaining] = useState(0)
   const [promptFor, setPromptFor] = useState<string | null>(null)
+  // The reason prompt's entry, and the entry for which the server asked for a
+  // reason that `reasonAsked` did not.
+  const [reasonPromptFor, setReasonPromptFor] = useState<string | null>(null)
+  const [reasonRefusedFor, setReasonRefusedFor] = useState<string | null>(null)
+  // The reason of the current click, for its fetches; set by event handlers
+  // only. The last one given is offered at the next click.
+  const clickReason = useRef<string | undefined>(undefined)
+  const [lastReason, setLastReason] = useState<{ key: string; reason: string } | null>(null)
 
   // Sequence guard for in-flight requests: a response whose number no longer
   // matches (masked, entry changed, unmounted) is dropped unseen.
@@ -143,6 +171,13 @@ export function OneTimeCodeField({ dbId, entryId, entryName, entryType }: OneTim
   }
 
   function fail(err: unknown) {
+    if (isReasonRequired(err) && !clickReason.current) {
+      // The database asks for a reason after all: ask, then fetch again.
+      setReasonRefusedFor(key)
+      setState({ key, phase: MASKED })
+      setReasonPromptFor(key)
+      return
+    }
     if (err instanceof ApiError && err.status === 403 && err.code === ERRCODE_INVALID_SECOND_PASS) {
       // The cached second password (if any) was rejected: drop it so nothing
       // else reuses it, and ask for a fresh one. For an entry with its own
@@ -168,7 +203,7 @@ export function OneTimeCodeField({ dbId, entryId, entryName, entryType }: OneTim
     const seq = ++requestSeq.current
     setState({ key, phase: LOADING })
     try {
-      const otp = await getEntryOtp(dbId, entryId, password)
+      const otp = await getEntryOtp(dbId, entryId, password, clickReason.current)
       if (seq !== requestSeq.current) return
       accept(otp, password, afterRollover)
     } catch (err) {
@@ -182,11 +217,27 @@ export function OneTimeCodeField({ dbId, entryId, entryName, entryType }: OneTim
   // cached like EntryDetail does, so the next click needs no prompt.
   async function handleSecondPasswordSubmit(password: string) {
     const seq = ++requestSeq.current
-    const otp = await getEntryOtp(dbId, entryId, password)
+    const otp = await getEntryOtp(dbId, entryId, password, clickReason.current)
     if (seq !== requestSeq.current) return
     setSecondPassword(entryId, password)
     setPromptFor(null)
     accept(otp, password, false)
+  }
+
+  function show() {
+    if (reasonAsked || reasonRefusedFor === key) {
+      setReasonPromptFor(key)
+      return
+    }
+    clickReason.current = undefined
+    void load(secondPassword, false)
+  }
+
+  function handleReasonSubmit(reason: string) {
+    setReasonPromptFor(null)
+    setLastReason({ key, reason })
+    clickReason.current = reason
+    void load(secondPassword, false)
   }
 
   const shown = phase.kind === 'shown' ? phase : null
@@ -260,7 +311,7 @@ export function OneTimeCodeField({ dbId, entryId, entryName, entryType }: OneTim
               variant="outline"
               size="xs"
               className="gap-1"
-              onClick={() => void load(secondPassword, false)}
+              onClick={show}
               disabled={phase.kind === 'loading'}
             >
               {phase.kind === 'loading' ? (
@@ -275,6 +326,16 @@ export function OneTimeCodeField({ dbId, entryId, entryName, entryType }: OneTim
       </div>
       {shown && <Progress value={remaining} max={shown.period} aria-label={label} />}
       {phase.kind === 'error' && <div className="text-destructive text-xs">{phase.message}</div>}
+
+      {reasonPromptFor === key && (
+        <ReasonPrompt
+          entryName={entryName}
+          entryType={entryType}
+          initialReason={lastReason?.key === key ? lastReason.reason : openingReason}
+          onSubmit={handleReasonSubmit}
+          onCancel={() => setReasonPromptFor(null)}
+        />
+      )}
 
       <SecondPasswordPrompt
         open={promptFor === key}

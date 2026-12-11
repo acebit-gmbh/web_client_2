@@ -58,15 +58,18 @@ export function updateFolder(
  * `'permanent'`; an older server ignores the parameter and always destroys it,
  * so pass `'permanent'` when the caller means gone, and read
  * `database.recycle_bin.enabled` before telling anyone it can be undone.
+ * Where the database's `audit.reason.delete` is true, pass the user's `reason`.
  */
 export function deleteFolder(
   dbId: string,
   folderId: string,
   mode?: 'recycle' | 'permanent',
+  reason?: string,
 ): Promise<void> {
   const query = mode ? `?mode=${mode}` : ''
   return apiClient<void>(`/databases/${dbId}/folders/${folderId}${query}`, {
     method: 'DELETE',
+    reason,
   })
 }
 

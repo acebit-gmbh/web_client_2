@@ -20,6 +20,12 @@ vi.mock('@/api/entries', async (original) => ({
   downloadDocument: vi.fn(),
   uploadDocument: vi.fn(),
 }))
+// EntryDetail reads the database's audit settings before it reads an entry
+// (Server 20.0.0+): here a database without them, which asks for no reason.
+vi.mock('@/api/databases', () => ({
+  getDatabase: async (id: string) => ({ id, name: 'Database', description: '', updated_at: '' }),
+  listDatabases: async () => ({ data: [], total: 0, offset: 0, limit: 200 }),
+}))
 
 const download = vi.mocked(downloadDocument)
 const upload = vi.mocked(uploadDocument)

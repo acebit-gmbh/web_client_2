@@ -170,6 +170,15 @@
     "cannotOpen": "Dit item is beveiligd met een tweede wachtwoord en kan niet in de webclient worden geopend.",
     "readOnly": "Dit item is beveiligd met een tweede wachtwoord en kan niet in de webclient worden gewijzigd."
   },
+  "reason": {
+    "title": "Reden vereist",
+    "revealMessage": "Uw beheerder vraagt elke keer om een reden wanneer een wachtwoord of een andere beveiligde waarde van deze database wordt gebruikt.",
+    "deleteMessage": "Uw beheerder vraagt elke keer om een reden wanneer er iets in deze database wordt verwijderd.",
+    "label": "Reden (verplicht)",
+    "continue": "Doorgaan",
+    "invalid": "Een reden mag maximaal 512 tekens hebben, zonder tabs of onzichtbare tekens.",
+    "uploadCleanup": "Het uploaden van het document is niet voltooid, daarom wordt het lege item verwijderd."
+  },
   "sidebar": {
     "folders": "Mappen",
     "root": "Hoofdmap",

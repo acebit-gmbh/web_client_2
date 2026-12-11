@@ -27,6 +27,7 @@ import { useVaultAppBar } from '@/hooks/useVaultAppBar'
 import { useDatabases } from '@/hooks/useDatabases'
 import { useChildren } from '@/hooks/useChildren'
 import { useEntry } from '@/hooks/useEntry'
+import { useDatabaseAudit, useDeleteReason } from '@/hooks/useDatabaseAudit'
 import { useSearch } from '@/hooks/useSearch'
 import { useSessionWatchdog } from '@/hooks/useSessionWatchdog'
 import { useAutoLock } from '@/hooks/useAutoLock'
@@ -43,9 +44,11 @@ import {
   useDeleteFolder,
 } from '@/hooks/mutations/useFolderMutations'
 import { useSecondPasswordStore } from '@/stores/secondPasswordStore'
+import { useRevealReasonStore } from '@/stores/revealReasonStore'
 import { createEntry, uploadDocument, deleteEntry, MAX_DOCUMENT_SIZE } from '@/api/entries'
 import { ApiError } from '@/api/client'
 import { formatBytes } from '@/lib/format'
+import { isReasonRequired } from '@/lib/reason'
 import { isEntry, type EntryCompact, type EntryType } from '@/api/types'
 
 interface UploadState {
@@ -156,6 +159,12 @@ export default function VaultPage() {
 
   const currentDb = databases.find((db) => db.id === currentDatabaseId)
 
+  // The database's audit settings (Server 20.0.0+), read again each time the
+  // user opens the database: they say whether reading an entry's values and
+  // deleting need the user's reason.
+  const { audit } = useDatabaseAudit(currentDatabaseId, { reread: true })
+  const deleteReason = useDeleteReason(currentDatabaseId, audit)
+
   // Mutation hooks
   const createEntryMut = useCreateEntry(currentDatabaseId ?? '')
   const updateEntryMut = useUpdateEntry(currentDatabaseId ?? '')
@@ -171,8 +180,20 @@ export default function VaultPage() {
     (s) => selectedEntryId ? s.getSecondPassword(selectedEntryId) : undefined,
   )
 
-  // Fetch full entry for editing (with second password if needed)
-  const { data: editingEntry } = useEntry(currentDatabaseId, editEntryDialog.entryId, selectedSecondPassword)
+  // The reason the entry was opened with, where the database asks for one
+  const selectedReason = useRevealReasonStore((s) =>
+    selectedEntryId && currentDatabaseId
+      ? s.getReason(currentDatabaseId, selectedEntryId)
+      : undefined,
+  )
+
+  // Fetch full entry for editing (with second password and reason if needed)
+  const { data: editingEntry } = useEntry(
+    currentDatabaseId,
+    editEntryDialog.entryId,
+    selectedSecondPassword,
+    selectedReason,
+  )
 
   // Register vault props with AppBar
   useVaultAppBar({
@@ -277,13 +298,26 @@ export default function VaultPage() {
       // cancelled or fails, delete the now content-less entry so it doesn't
       // linger as a mystery empty document. Best-effort.
       if (createdEntryId) {
+        // 'permanent': as far as the user is concerned this entry never
+        // existed, and a half-made document in the recycle bin would be one
+        // more mystery rather than one fewer. Where the database asks for a
+        // reason before anything is deleted (Server 20.0.0+), the cleanup
+        // gives its own; and once more with it if the server asks after all.
+        const cleanupReason = t('reason.uploadCleanup')
         try {
-          // 'permanent': as far as the user is concerned this entry never
-          // existed, and a half-made document in the recycle bin would be one
-          // more mystery rather than one fewer.
-          await deleteEntry(currentDatabaseId, createdEntryId, 'permanent')
-        } catch {
-          // Leave it if the cleanup itself fails — nothing more we can do.
+          await deleteEntry(
+            currentDatabaseId,
+            createdEntryId,
+            'permanent',
+            deleteReason.required ? cleanupReason : undefined,
+          )
+        } catch (cleanupErr) {
+          if (!deleteReason.required && isReasonRequired(cleanupErr)) {
+            await deleteEntry(currentDatabaseId, createdEntryId, 'permanent', cleanupReason).catch(
+              () => {},
+            )
+          }
+          // Otherwise leave it if the cleanup itself fails — nothing more we can do.
         }
       }
       queryClient.invalidateQueries({ queryKey: ['children', currentDatabaseId] })
@@ -553,7 +587,18 @@ export default function VaultPage() {
       <ConfirmDialog
         open={showDeleteEntry}
         onClose={() => setShowDeleteEntry(false)}
-        onConfirm={() => selectedEntryId && deleteEntryMut.mutate(selectedEntryId)}
+        onConfirm={(reason) =>
+          selectedEntryId &&
+          deleteEntryMut.mutate(
+            { entryId: selectedEntryId, reason },
+            {
+              onError: (err) => {
+                if (deleteReason.reaskAfter(err, reason)) setShowDeleteEntry(true)
+              },
+            },
+          )
+        }
+        reasonRequired={deleteReason.required}
         title={t('confirm.deleteEntryTitle')}
         description={
           currentDb?.recycle_bin?.enabled
@@ -624,7 +669,18 @@ export default function VaultPage() {
       <ConfirmDialog
         open={deleteFolderDialog.isOpen}
         onClose={deleteFolderDialog.close}
-        onConfirm={() => currentFolderId && deleteFolderMut.mutate(currentFolderId)}
+        onConfirm={(reason) =>
+          currentFolderId &&
+          deleteFolderMut.mutate(
+            { folderId: currentFolderId, reason },
+            {
+              onError: (err) => {
+                if (deleteReason.reaskAfter(err, reason)) deleteFolderDialog.open()
+              },
+            },
+          )
+        }
+        reasonRequired={deleteReason.required}
         title={t('confirm.deleteFolderTitle')}
         description={
           currentDb?.recycle_bin?.enabled

@@ -170,6 +170,15 @@
     "cannotOpen": "Dieser Eintrag ist durch ein zweites Passwort geschützt und kann im Web-Client nicht geöffnet werden.",
     "readOnly": "Dieser Eintrag ist durch ein zweites Passwort geschützt und kann im Web-Client nicht geändert werden."
   },
+  "reason": {
+    "title": "Grund erforderlich",
+    "revealMessage": "Ihr Administrator verlangt jedes Mal einen Grund, wenn ein Passwort oder ein anderer geschützter Wert dieser Datenbank verwendet wird.",
+    "deleteMessage": "Ihr Administrator verlangt jedes Mal einen Grund, wenn in dieser Datenbank etwas gelöscht wird.",
+    "label": "Grund (erforderlich)",
+    "continue": "Fortfahren",
+    "invalid": "Ein Grund darf bis zu 512 Zeichen lang sein und keine Tabulatoren oder unsichtbaren Zeichen enthalten.",
+    "uploadCleanup": "Das Hochladen des Dokuments wurde nicht abgeschlossen, daher wird sein leerer Eintrag entfernt."
+  },
   "sidebar": {
     "folders": "Ordner",
     "root": "Stammverzeichnis",

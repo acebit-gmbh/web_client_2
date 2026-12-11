@@ -4,6 +4,8 @@ export interface ApiErrorResponse {
   error: {
     code: number
     message: string
+    /** Server 20.0.0+, on some refusals: a stable English word, never localized. */
+    word?: string
   }
 }
 
@@ -165,7 +167,20 @@ export interface DatabaseCompact {
   icons?: DatabaseIconsCapability
   /** Server 20.0.0+; absent on an older server. See the interface. */
   recycle_bin?: DatabaseRecycleBinCapability
+  /**
+   * Server 20.0.0+, in GET /databases/{id} only (never in the list): the
+   * database's audit settings. Read them with auditAsks (src/lib/reason.ts).
+   */
+  audit?: DatabaseAuditSettings
 }
+
+/**
+ * The database's audit settings by setting id: `audit.reason.reveal` (a read
+ * of an entry's values or of its one-time code needs the user's reason),
+ * `audit.reason.delete` (so does a delete) and `audit.log_secret_access`.
+ * Each is a boolean; where the server cannot read the settings, all are true.
+ */
+export type DatabaseAuditSettings = Record<string, unknown>
 
 // ─── Database Icons (Server 20.0.0+) ─────────────────────────
 

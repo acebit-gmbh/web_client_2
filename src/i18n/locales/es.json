@@ -170,6 +170,15 @@
     "cannotOpen": "Esta entrada está protegida por una segunda contraseña y no se puede abrir en el cliente web.",
     "readOnly": "Esta entrada está protegida por una segunda contraseña y no se puede modificar en el cliente web."
   },
+  "reason": {
+    "title": "Motivo obligatorio",
+    "revealMessage": "Su administrador pide un motivo cada vez que se usa una contraseña u otro valor protegido de esta base de datos.",
+    "deleteMessage": "Su administrador pide un motivo cada vez que se elimina algo de esta base de datos.",
+    "label": "Motivo (obligatorio)",
+    "continue": "Continuar",
+    "invalid": "Un motivo puede tener hasta 512 caracteres, sin tabulaciones ni caracteres invisibles.",
+    "uploadCleanup": "La subida del documento no terminó, por lo que se elimina su entrada vacía."
+  },
   "sidebar": {
     "folders": "Carpetas",
     "root": "Raíz",

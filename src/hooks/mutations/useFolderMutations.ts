@@ -6,6 +6,7 @@ import { useNavigationStore } from '@/stores/navigationStore'
 import { useSecondPasswordStore } from '@/stores/secondPasswordStore'
 import { useToast } from '@/hooks/useToast'
 import { describeApiError } from '@/lib/apiErrors'
+import { isReasonRequired } from '@/lib/reason'
 
 export function useCreateFolder(dbId: string) {
   const queryClient = useQueryClient()
@@ -64,8 +65,10 @@ export function useDeleteFolder(dbId: string) {
   const toast = useToast()
 
   return useMutation({
-    mutationFn: (folderId: string) => deleteFolder(dbId, folderId),
-    onSuccess: (_result, folderId) => {
+    // `reason`: the user's, where the database asks for one (Server 20.0.0+).
+    mutationFn: ({ folderId, reason }: { folderId: string; reason?: string }) =>
+      deleteFolder(dbId, folderId, undefined, reason),
+    onSuccess: (_result, { folderId }) => {
       // The folder (and any cached second password protecting it) is gone —
       // drop the cache so a recreated folder with the same id can't be
       // unlocked with stale credentials.
@@ -77,7 +80,9 @@ export function useDeleteFolder(dbId: string) {
       queryClient.invalidateQueries({ queryKey: ['recyclebin', dbId] })
       toast.success(t('toast.folderDeleted'))
     },
-    onError: (err) => {
+    onError: (err, { reason }) => {
+      // See useDeleteEntry: the caller asks for the reason instead.
+      if (!reason && isReasonRequired(err)) return
       toast.error(describeApiError(err, t), {
         title: t('toast.folderDeleteFailed'),
       })

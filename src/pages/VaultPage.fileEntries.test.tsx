@@ -16,6 +16,17 @@ vi.mock('@/api/entries', async (original) => ({
   ...(await original<typeof import('@/api/entries')>()),
   createEntry: vi.fn(),
 }))
+// The page reads the database's audit settings (Server 20.0.0+): none here,
+// and never through the network.
+vi.mock('@/api/databases', async (original) => ({
+  ...(await original<typeof import('@/api/databases')>()),
+  getDatabase: vi.fn(async () => ({
+    id: 'db',
+    name: 'Database',
+    description: '',
+    updated_at: '2026-01-01T00:00:00Z',
+  })),
+}))
 vi.mock('@/hooks/useVaultAppBar', () => ({
   useVaultAppBar: (props: typeof state.appBar) => {
     state.appBar = props

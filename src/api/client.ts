@@ -55,6 +55,13 @@ interface RequestOptions extends RequestInit {
   skipAuth?: boolean
   secondPassword?: string
   /**
+   * The user's reason (Server 20.0.0+), sent as X-PD-Reason: Base64 of its
+   * UTF-8 text. Only where the database's `audit` asks for one or the server
+   * refused for want of one - an older server's CORS preflight does not allow
+   * the header (src/lib/reason.ts).
+   */
+  reason?: string
+  /**
    * Do not count a successful answer as user activity. For requests the app
    * fires on its own in the background (database-icon images): a long queue
    * of them must not keep resetting the session watchdog after the user has
@@ -80,12 +87,19 @@ export class UploadInterruptedError extends Error {
 export class ApiError extends Error {
   status: number
   code: number
+  /**
+   * Server 20.0.0+: `error.word`, a stable English word for the refusal where
+   * the server sends one (for example `reason required`). Match it, never the
+   * message.
+   */
+  word?: string
 
-  constructor(status: number, code: number, message: string) {
+  constructor(status: number, code: number, message: string, word?: string) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.code = code
+    this.word = word
   }
 }
 
@@ -94,6 +108,7 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
     skipAuth = false,
     skipActivity = false,
     secondPassword,
+    reason,
     headers: customHeaders,
     ...fetchOptions
   } = options
@@ -109,6 +124,10 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
 
   if (secondPassword) {
     headers.set('X-Second-Password', toBase64(secondPassword))
+  }
+
+  if (reason) {
+    headers.set('X-PD-Reason', toBase64(reason))
   }
 
   if (!headers.has('Content-Type') && fetchOptions.body) {
@@ -135,11 +154,13 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
   if (!response.ok) {
     let errorCode = response.status
     let errorMessage = response.statusText
+    let errorWord: string | undefined
 
     try {
       const body = (await response.json()) as ApiErrorResponse
       errorCode = body.error.code
       errorMessage = body.error.message
+      if (typeof body.error.word === 'string') errorWord = body.error.word
     } catch {
       // Response body wasn't JSON — use status text
     }
@@ -149,7 +170,7 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
       notifyApiAuthFailure()
     }
 
-    throw new ApiError(response.status, errorCode, errorMessage)
+    throw new ApiError(response.status, errorCode, errorMessage, errorWord)
   }
 
   // Handle 204 No Content

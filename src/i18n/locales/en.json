@@ -170,6 +170,15 @@
     "cannotOpen": "This entry is protected by a second password and cannot be opened in the web client.",
     "readOnly": "This entry is protected by a second password and cannot be changed in the web client."
   },
+  "reason": {
+    "title": "Reason required",
+    "revealMessage": "Your administrator asks for a reason each time a password or another protected value of this database is used.",
+    "deleteMessage": "Your administrator asks for a reason each time something in this database is deleted.",
+    "label": "Reason (required)",
+    "continue": "Continue",
+    "invalid": "A reason can have up to 512 characters, with no tabs or invisible characters.",
+    "uploadCleanup": "The upload of the document did not finish, so its empty entry is removed."
+  },
   "sidebar": {
     "folders": "Folders",
     "root": "Root",

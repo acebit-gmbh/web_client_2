@@ -12,11 +12,15 @@ import { EntryTypeRouter } from './EntryTypeRouter'
 import { OneTimeCodeField } from './OneTimeCodeField'
 import { ConditionalAccessPrompt } from './ConditionalAccessPrompt'
 import { SecondPasswordPrompt } from '@/components/common/SecondPasswordPrompt'
+import { ReasonPrompt } from '@/components/common/ReasonPrompt'
 import { useEntry } from '@/hooks/useEntry'
+import { useDatabaseAudit } from '@/hooks/useDatabaseAudit'
 import { useNavigationStore } from '@/stores/navigationStore'
 import { useSecondPasswordStore } from '@/stores/secondPasswordStore'
+import { useRevealReasonStore } from '@/stores/revealReasonStore'
 import { getEntry } from '@/api/entries'
 import { describeEntryReadError, ERRCODE_INVALID_SECOND_PASS } from '@/lib/apiErrors'
+import { auditAsks, isReasonRequired } from '@/lib/reason'
 import { formatCalendarDay, isCalendarDayPast } from '@/lib/entryDates'
 import {
   needsAnswer,
@@ -61,12 +65,28 @@ export function EntryDetail({ dbId, compactEntry, onEdit, onMove, onDelete }: En
   const listedWarning = compactEntry?.warning
   const mustAnswerListed = needsAnswer(listedWarning, answeredWarnings)
 
+  // The user's reason (Server 20.0.0+). Where the database asks for one
+  // before a value is shown, it is asked after the warning and before the
+  // second password - whose check is a full read too -, and nothing is read
+  // until the database's settings are known. The reason serves this opening
+  // of the entry: the edit form reads with it and the one-time code offers
+  // it, and it is dropped when the entry is closed.
+  const { audit, pending: auditPending } = useDatabaseAudit(dbId)
+  const reason = useRevealReasonStore((s) => (entryId ? s.getReason(dbId, entryId) : undefined))
+  const setReason = useRevealReasonStore((s) => s.setReason)
+  // The server asked for a reason that the settings read earlier did not ask for.
+  const [reasonAskedFor, setReasonAskedFor] = useState<string | null>(null)
+  const reasonAsked =
+    auditAsks(audit, 'audit.reason.reveal') || (!!entryId && reasonAskedFor === entryId)
+  const needsReason = reasonAsked && !reason
+
   const needsSecondPassword =
     (!!compactEntry?.has_second_pass || (!!entryId && secondPasswordRequiredFor === entryId)) && !secondPassword
   const { data: entry, isLoading, error, refetch } = useEntry(
     dbId,
-    needsSecondPassword || mustAnswerListed ? null : entryId,
+    needsSecondPassword || mustAnswerListed || needsReason || auditPending ? null : entryId,
     secondPassword,
+    reason,
   )
 
   // The listing can be minutes old. A blocking warning in the entry as read
@@ -79,8 +99,29 @@ export function EntryDetail({ dbId, compactEntry, onEdit, onMove, onDelete }: En
 
   // The prompt is open exactly when the entry needs unlocking — derived from
   // store state, no local mirror to drift (cancelling deselects the entry,
-  // which unmounts this component). It waits for the warning to be answered.
-  const showSecondPasswordPrompt = needsSecondPassword && !warningToAnswer
+  // which unmounts this component). It waits for the warning to be answered,
+  // and for the reason.
+  const showReasonPrompt = needsReason && !warningToAnswer && !auditPending
+  const showSecondPasswordPrompt =
+    needsSecondPassword && !warningToAnswer && !needsReason && !auditPending
+
+  // Refused for want of a reason: ask for one, and read again with it - once,
+  // as a read with a reason is never refused for want of one.
+  if (isReasonRequired(error) && !reason && entryId && reasonAskedFor !== entryId) {
+    setReasonAskedFor(entryId)
+  }
+
+  // Closing the entry (this component is keyed by it) drops the reason and
+  // what was read with it, so the next opening asks again and reads again.
+  useEffect(() => {
+    if (!entryId) return
+    return () => {
+      const store = useRevealReasonStore.getState()
+      if (store.getReason(dbId, entryId) === undefined) return
+      store.clearReason(dbId, entryId)
+      queryClient.removeQueries({ queryKey: ['entry', dbId, entryId] })
+    }
+  }, [dbId, entryId, queryClient])
 
   // A protected link target may first reveal its password requirement here.
   // Remember it and drop any rejected cached password and errored query, so
@@ -105,8 +146,18 @@ export function EntryDetail({ dbId, compactEntry, onEdit, onMove, onDelete }: En
   // the inline error + field-clear); caching the password flips
   // needsSecondPassword off, which closes the prompt.
   async function handleSecondPasswordSubmit(password: string) {
-    if (!entryId || mustAnswerListed) return
-    await getEntry(dbId, entryId, password)
+    if (!entryId || mustAnswerListed || needsReason) return
+    try {
+      await getEntry(dbId, entryId, password, reason)
+    } catch (err) {
+      // The database asks for a reason after all: the reason prompt takes
+      // this one's place, and the second password is asked again after it.
+      if (!reason && isReasonRequired(err)) {
+        setReasonAskedFor(entryId)
+        return
+      }
+      throw err
+    }
     setSecondPassword(entryId, password)
   }
 
@@ -170,7 +221,7 @@ export function EntryDetail({ dbId, compactEntry, onEdit, onMove, onDelete }: En
         )}
 
         {/* Content - withheld while a warning waits for an answer */}
-        {warningToAnswer ? null : isLoading ? (
+        {warningToAnswer ? null : isLoading || auditPending ? (
           <div className="space-y-4">
             <Skeleton className="h-4 w-20" />
             <Skeleton className="h-6 w-full" />
@@ -199,6 +250,7 @@ export function EntryDetail({ dbId, compactEntry, onEdit, onMove, onDelete }: En
                 entryId={entry.id}
                 entryName={compactEntry.name}
                 entryType={typeName}
+                reasonAsked={reasonAsked}
               />
             )}
 
@@ -314,6 +366,16 @@ export function EntryDetail({ dbId, compactEntry, onEdit, onMove, onDelete }: En
           entryName={compactEntry.name}
           entryType={typeName}
           onConfirm={handleWarningAnswered}
+          onCancel={() => selectEntry(null)}
+        />
+      )}
+
+      {/* Reason prompt (Server 20.0.0+) - after the warning, before the second password */}
+      {showReasonPrompt && entryId && (
+        <ReasonPrompt
+          entryName={compactEntry.name}
+          entryType={typeName}
+          onSubmit={(given) => setReason(dbId, entryId, given)}
           onCancel={() => selectEntry(null)}
         />
       )}

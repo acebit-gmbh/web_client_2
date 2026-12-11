@@ -170,6 +170,15 @@
     "cannotOpen": "Cette entrée est protégée par un second mot de passe et ne peut pas être ouverte dans le client Web.",
     "readOnly": "Cette entrée est protégée par un second mot de passe et ne peut pas être modifiée dans le client Web."
   },
+  "reason": {
+    "title": "Motif requis",
+    "revealMessage": "Votre administrateur demande un motif chaque fois qu'un mot de passe ou une autre valeur protégée de cette base de données est utilisé.",
+    "deleteMessage": "Votre administrateur demande un motif chaque fois que quelque chose est supprimé dans cette base de données.",
+    "label": "Motif (obligatoire)",
+    "continue": "Continuer",
+    "invalid": "Un motif peut comporter jusqu'à 512 caractères, sans tabulations ni caractères invisibles.",
+    "uploadCleanup": "Le téléversement du document n'a pas abouti, son entrée vide est donc supprimée."
+  },
   "sidebar": {
     "folders": "Dossiers",
     "root": "Racine",

@@ -6,6 +6,7 @@ import { useNavigationStore } from '@/stores/navigationStore'
 import { useSecondPasswordStore } from '@/stores/secondPasswordStore'
 import { useToast } from '@/hooks/useToast'
 import { describeApiError, isIconRefusal, isTotpWriteRefusal } from '@/lib/apiErrors'
+import { isReasonRequired } from '@/lib/reason'
 
 export function useCreateEntry(dbId: string) {
   const queryClient = useQueryClient()
@@ -79,8 +80,10 @@ export function useDeleteEntry(dbId: string) {
   const toast = useToast()
 
   return useMutation({
-    mutationFn: (entryId: string) => deleteEntry(dbId, entryId),
-    onSuccess: (_result, entryId) => {
+    // `reason`: the user's, where the database asks for one (Server 20.0.0+).
+    mutationFn: ({ entryId, reason }: { entryId: string; reason?: string }) =>
+      deleteEntry(dbId, entryId, undefined, reason),
+    onSuccess: (_result, { entryId }) => {
       // The entry is gone — drop any cached second password so a recreated
       // entry with the same id can't be unlocked with stale credentials.
       clearSecondPassword(entryId)
@@ -95,7 +98,10 @@ export function useDeleteEntry(dbId: string) {
       queryClient.invalidateQueries({ queryKey: ['recyclebin', dbId] })
       toast.success(t('toast.entryDeleted'))
     },
-    onError: (err) => {
+    onError: (err, { reason }) => {
+      // Refused for want of a reason the confirmation did not ask for: the
+      // caller asks for one (useDeleteReason) instead of reporting a failure.
+      if (!reason && isReasonRequired(err)) return
       toast.error(describeApiError(err, t), {
         title: t('toast.entryDeleteFailed'),
       })

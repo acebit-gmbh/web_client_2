@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useRecycleBin } from '@/hooks/useRecycleBin'
 import { useRecycleBinCapability } from '@/hooks/useRecycleBinCapability'
+import { useDatabaseAudit, useDeleteReason } from '@/hooks/useDatabaseAudit'
 import {
   useEmptyRecycleBin,
   usePurgeFromRecycleBin,
@@ -48,6 +49,10 @@ export function RecycleBinView({ dbId }: RecycleBinViewProps) {
   const restore = useRestoreFromRecycleBin(dbId)
   const purge = usePurgeFromRecycleBin(dbId)
   const empty = useEmptyRecycleBin(dbId)
+  // Both confirmations ask for the user's reason where the database asks for
+  // one before anything is deleted (Server 20.0.0+).
+  const { audit } = useDatabaseAudit(dbId)
+  const deleteReason = useDeleteReason(dbId, audit)
 
   const [confirmEmpty, setConfirmEmpty] = useState(false)
   const [confirmPurge, setConfirmPurge] = useState<RecycleBinItem | null>(null)
@@ -126,7 +131,14 @@ export function RecycleBinView({ dbId }: RecycleBinViewProps) {
       <ConfirmDialog
         open={confirmEmpty}
         onClose={() => setConfirmEmpty(false)}
-        onConfirm={() => empty.mutate()}
+        onConfirm={(reason) =>
+          empty.mutate(reason, {
+            onError: (err) => {
+              if (deleteReason.reaskAfter(err, reason)) setConfirmEmpty(true)
+            },
+          })
+        }
+        reasonRequired={deleteReason.required}
         title={t('confirm.emptyRecycleBinTitle')}
         description={t('confirm.emptyRecycleBinDesc')}
         confirmLabel={t('recycleBin.empty')}
@@ -136,7 +148,19 @@ export function RecycleBinView({ dbId }: RecycleBinViewProps) {
       <ConfirmDialog
         open={confirmPurge !== null}
         onClose={() => setConfirmPurge(null)}
-        onConfirm={() => confirmPurge && purge.mutate(confirmPurge.id)}
+        onConfirm={(reason) => {
+          if (!confirmPurge) return
+          const target = confirmPurge
+          purge.mutate(
+            { itemId: target.id, reason },
+            {
+              onError: (err) => {
+                if (deleteReason.reaskAfter(err, reason)) setConfirmPurge(target)
+              },
+            },
+          )
+        }}
+        reasonRequired={deleteReason.required}
         title={t('confirm.purgeItemTitle')}
         description={t('confirm.purgeItemDesc', { name: confirmPurge?.name ?? '' })}
         destructive
